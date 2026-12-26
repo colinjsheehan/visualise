@@ -31,5 +31,14 @@ export function createPlayer({ length, show, pace = () => Number($("speed").valu
     const button = { ArrowRight: "step", ArrowLeft: "back" }[event.key];
     if (button) { event.preventDefault(); $(button).click(); }
   });
-  return { restart() { pause(); go(0); } };
+  return {
+    restart() { pause(); go(0); },
+    // Show a step, then run on from it to the end.
+    runFrom(step) {
+      pause();
+      at = step;
+      if (at < length()) runOn();
+      go(at, 400);
+    },
+  };
 }

@@ -1,0 +1,19 @@
+#pick{grid-template-columns:repeat(3,auto)}
+#pick button:nth-child(3){grid-column:auto}
+#say{min-height:4.05em}
+#counts{gap:8px 16px;margin-bottom:6px}
+#counts div{flex:1 1 0}
+#output{margin:0 0 10px;min-height:1.35em;font-weight:700}
+#operations{display:grid;gap:8px;margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#operations div{display:flex;flex-wrap:wrap;gap:8px}
+#operations button{flex:1 1 auto;padding-inline:10px}
+#with{flex:1}
+#value{width:4.2em;text-align:center}
+#problem{flex-basis:auto;margin:0}
+#tabs{grid-template-columns:1fr 1fr;margin-top:12px}
+#listing li{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding-left:calc(6px + var(--in)*1ch + 2ch);text-indent:-2ch}
+#listing li.first{margin-bottom:10px}
+@media(max-width:820px){#listing{max-height:none}}
+/* One row of controls, to leave more room for the code. */
+.controls{grid-template-columns:repeat(4,1fr) 1.5fr;gap:6px}
+.controls>*,.controls>:nth-child(-n+2){grid-column:auto;padding-inline:4px}
