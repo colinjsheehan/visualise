@@ -44,6 +44,14 @@ const STYLES = {
   },
 };
 
+// The shapes of the gates, as in the exam, pointing right. Each is about 2 wide and 1.6 tall.
+const GATES = {
+  AND(s) { s.moveTo(-1, -0.8); s.lineTo(0.1, -0.8); s.absarc(0.1, 0, 0.8, -Math.PI / 2, Math.PI / 2); s.lineTo(-1, 0.8); },
+  OR(s) { s.moveTo(-1, -0.8); s.quadraticCurveTo(0.35, -0.85, 0.95, 0); s.quadraticCurveTo(0.35, 0.85, -1, 0.8); s.quadraticCurveTo(-0.5, 0, -1, -0.8); },
+  NOT(s) { s.moveTo(-0.8, -0.75); s.lineTo(0.75, 0); s.lineTo(-0.8, 0.75); },
+};
+const BODY = { AND: "AND", NAND: "AND", OR: "OR", NOR: "OR", XOR: "OR", NOT: "NOT" };
+
 const solid = () => new THREE.MeshStandardMaterial({ metalness: 0.22, roughness: 0.32, transparent: true, opacity: 0 });
 
 function makeBox(thing) {
@@ -96,19 +104,71 @@ function makeLabel({ w = 0.9, size = 60, align = "center" }) {
   return { group, materials: [], dress(t) { face.set(t.text, t.ink ?? "#A9B8E6"); }, fade(opacity) { face.mesh.material.opacity = opacity; } };
 }
 
+function makeGate({ gate }) {
+  const group = new THREE.Group(), material = solid(), shape = new THREE.Shape();
+  GATES[BODY[gate]](shape);
+  shape.closePath();
+  const deep = { depth: 0.5, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 20 };
+  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, deep), material);
+  body.position.z = -0.25;
+  group.add(body);
+  if (gate === "NAND" || gate === "NOR" || gate === "NOT") { // the small circle means NOT
+    const dot = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.07, 10, 24), material);
+    dot.position.x = gate === "NOT" ? 1 : 1.18;
+    group.add(dot);
+  }
+  if (gate === "XOR") {
+    const back = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(-1.28, -0.8, 0), new THREE.Vector3(-0.78, 0, 0), new THREE.Vector3(-1.28, 0.8, 0)), 16, 0.07, 8), material);
+    group.add(back);
+  }
+  const face = new Face(1.5, 0.6, (g, w, h, text, ink) => { g.fillStyle = ink; write(g, text, w / 2, h / 2 + 2, 58, w); });
+  face.mesh.position.set(gate === "NOT" ? -0.25 : -0.08, 0, 0.32);
+  group.add(face.mesh);
+  return { group, materials: [material], dress(t) { face.set(gate, t.ink); this.glow = t.glow ?? 0.06; }, fade(opacity) { material.opacity = face.mesh.material.opacity = opacity; } };
+}
+
+function makeBall({ r }) {
+  const group = new THREE.Group(), material = solid(), face = new Face(r * 1.7, r * 1, STYLES.big);
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(r, 40, 28), material), face.mesh);
+  face.mesh.position.z = r + 0.02;
+  return { group, materials: [material], dress(t) { face.set(t.ink, ...t.text); this.glow = t.glow ?? 0.06; }, fade(opacity) { material.opacity = face.mesh.material.opacity = opacity; } };
+}
+
+// A tube through a list of points: a wire, or a curve if there are many. It does not glide.
+function makeWire({ thick = 0.055 }) {
+  const group = new THREE.Group(), material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }), tube = new THREE.Mesh(new THREE.BufferGeometry(), material);
+  let drawn = "";
+  group.add(tube);
+  return {
+    group, materials: [material], flat: true,
+    dress({ points, bright, z = 0 }) {
+      this.bright = bright;
+      if (points.join() === drawn) return;
+      drawn = points.join();
+      const path = new THREE.CurvePath(), at = points.map(([x, y]) => new THREE.Vector3(x, y, z));
+      at.slice(1).forEach((p, i) => path.add(new THREE.LineCurve3(at[i], p)));
+      tube.geometry.dispose();
+      tube.geometry = new THREE.TubeGeometry(path, Math.min(400, points.length * 14), thick, 8);
+    },
+    fade(opacity) { material.opacity = opacity * (this.bright ?? 1); },
+  };
+}
+
 // A curved arrow. Its two ends and its bend glide separately, so it can swing from one node to another.
 function makeLink(thing) {
   const group = new THREE.Group(), material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 });
   const tube = new THREE.Mesh(new THREE.BufferGeometry(), material), tip = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 16), material);
   const ends = (t) => [...t.from, ...t.to, t.bend], UP = new THREE.Vector3(0, 1, 0);
-  let now = null, goal = ends(thing);
-  group.add(tube, tip);
+  let now = null, goal = ends(thing), thick = thing.thick ?? 0.06, drawn = 0;
+  group.add(tube);
+  if (thing.tip !== false) group.add(tip);
   return {
     group, materials: [material], flat: true,
-    dress(t) { goal = ends(t); this.bright = t.bright; },
+    dress(t) { goal = ends(t); this.bright = t.bright; thick = t.thick ?? 0.06; },
     move(k) {
       const far = now ? Math.max(...goal.map((g, i) => Math.abs(g - now[i]))) : 1;
-      if (far < 0.004) return false;
+      if (far < 0.004 && thick === drawn) return false;
+      drawn = thick;
       now = now ? now.map((n, i) => n + (goal[i] - n) * k) : goal;
       const [x1, y1, x2, y2, bend] = now, a = new THREE.Vector3(x1, y1, 0), b = new THREE.Vector3(x2, y2, 0);
       const up = new THREE.Vector3(0, bend * 1.3, 0), lean = bend ? up : new THREE.Vector3(0, (y2 - y1) * 0.35, 0);
@@ -117,26 +177,31 @@ function makeLink(thing) {
       tip.position.copy(b).addScaledVector(along, -0.2);
       tip.quaternion.setFromUnitVectors(UP, along);
       tube.geometry.dispose();
-      tube.geometry = new THREE.TubeGeometry(curve, 28, 0.06, 8);
+      tube.geometry = new THREE.TubeGeometry(curve, 28, thick, 8);
       return true;
     },
     fade(opacity) { material.opacity = opacity * (this.bright ?? 1); },
   };
 }
 
-const MAKE = { box: makeBox, arrow: makeArrow, label: makeLabel, link: makeLink };
+const MAKE = { box: makeBox, arrow: makeArrow, label: makeLabel, link: makeLink, gate: makeGate, ball: makeBall, wire: makeWire };
 
-export function createView(host, fixedLevel = null) {
+// tapped(id) is called when someone clicks or taps a thing.
+export function createView(host, fixedLevel = null, tapped = null) {
   const things = new Map();
   let leaving = [], framed = null;
-  const stage = createStage(host, { background: NAVY, fixedLevel, move });
+  const stage = createStage(host, { background: NAVY, fixedLevel, move, pick: tapped && ((ray) => {
+    for (const { object } of ray.intersectObjects([...things.values()].map((m) => m.group))) {
+      for (const [id, m] of things) { let o = object; while (o && o !== m.group) o = o.parent; if (o) return tapped(id); }
+    }
+  }) });
   const floor = createFloor();
   stage.scene.add(floor);
 
   function add(t) {
     const made = MAKE[t.kind](t), start = t.from && t.kind === "box" ? t.from : t;
     Object.assign(made, { place: new THREE.Vector3(), colour: new THREE.Color(t.colour), goal: new THREE.Color(), seen: 0, seenGoal: 1 });
-    if (t.kind !== "link") made.group.position.set(start.x, start.y, start.z);
+    if (!made.flat) made.group.position.set(start.x, start.y, start.z);
     stage.scene.add(made.group);
     things.set(t.id, made);
     return made;
@@ -185,7 +250,7 @@ export function createView(host, fixedLevel = null) {
       for (const t of wanted) {
         const m = things.get(t.id) ?? add(t);
         m.dress(t);
-        if (t.kind !== "link") m.place.set(t.x, t.y, t.z);
+        if (!m.flat) m.place.set(t.x, t.y, t.z);
         if (t.colour) m.goal.set(t.colour);
         m.seenGoal = t.opacity ?? 1;
       }

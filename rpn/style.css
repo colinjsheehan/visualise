@@ -1,0 +1,5 @@
+#trace{table-layout:fixed}
+#trace th,#trace td{height:27px;border:1px solid var(--line);text-align:center;padding:1px}
+#trace th{color:var(--blue);font-size:17px}
+#trace .now{background:#FFF3D3}
+#typed{flex:1 0 100%}

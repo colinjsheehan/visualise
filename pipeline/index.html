@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipelining</title>
+<meta name="description" content="Watch instructions move through the five stages of a pipeline in 3D, with and without pipelining, with a stall and with an interrupt. For A Level Computer Science 9618.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%231A2241' d='M0 0h8v8H0z'/%3E%3Cpath fill='%2382C9BE' d='M1 1.4h3v1.4H1zM3 3.3h2.5v1.4H3zM4.5 5.2H7v1.4H4.5z'/%3E%3C/svg%3E">
+<link rel="preload" href="../fonts/spectral-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/style.css">
+<link rel="stylesheet" href="../shared/page.css">
+<link rel="stylesheet" href="../shared/lesson.css">
+</head>
+<body>
+<main>
+  <section class="scene" aria-label="3D view">
+    <h1>Pipelining</h1>
+    <div id="stage"></div>
+  </section>
+  <aside>
+    <nav id="pick" aria-label="What to show"></nav>
+    <p id="say" aria-live="polite"></p>
+    <div id="counts"></div>
+    <div class="controls">
+      <button id="step" type="button" class="main">Step</button>
+      <button id="run" type="button">Run</button>
+      <button id="back" type="button">Back</button>
+      <button id="restart" type="button">Restart</button>
+      <select id="speed" aria-label="Speed"><option value="2600">Slow</option><option value="1300" selected>Normal</option><option value="400">Fast</option></select>
+    </div>
+    <ol id="rules"></ol>
+    <table id="program" class="key" data-for="stall"><thead><tr><th>Instruction</th><th>What it does</th></tr></thead><tbody></tbody></table>
+    <form class="settings" data-for="without with">
+      <label for="number">Instructions</label><select id="number" class="short"></select>
+    </form>
+    <table id="totals" data-for="without with"><thead><tr><th></th><th>Clock cycles</th></tr></thead><tbody></tbody></table>
+    <table><thead><tr><th>Stage</th><th>What happens</th></tr></thead><tbody><tr><th>IF</th><td>Instruction fetch</td></tr><tr><th>ID</th><td>Instruction decode</td></tr><tr><th>OF</th><td>Operand fetch</td></tr><tr><th>IE</th><td>Instruction execute</td></tr><tr><th>WB</th><td>Write back result</td></tr></tbody></table>
+  </aside>
+  <p id="mark">cjs 2027</p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
