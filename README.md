@@ -9,12 +9,17 @@
 - `calls/calls.js` does the same for six recursive programs.
 - `structures/structures.js` does the same for a stack, two queues, a linked list and a binary tree. `structures/layout.js` says where everything goes.
 - `scheduling/scheduling.js` does the same for four scheduling routines and the process states. `scheduling/layout.js` says where everything goes.
-- `shared/things.js` draws any list of boxes, arrows, links and labels. The data types and scheduling both use it.
+- `rpn/`, `pipeline/`, `packets/`, `paging/`, `logic/`, `network/` and `media/` all work the same way: a file of the same name makes the frames, `layout.js` says where everything goes and `app.js` joins them to the page.
+- `shared/lesson.js` runs those seven pages. To make another, write the frames and the layout and hand them to `createLesson`.
+- `shared/things.js` draws any list of boxes, gates, wires, links and labels. `shared/pieces.js` has the colours and the most used pieces.
 - `shared/` holds what every visualisation uses: stage, camera, glow, logo, the Step and Run buttons, and styles.
 
 Link straight to one with `/sort/#linear`, `#binary`, `#bubble`, `#insertion` or `#race`, and
 `/path/#dijkstra`, `#astar` or `#compare`, and `/calls/#countdown`, `#factorial`, `#binary`, `#fibonacci`, `#hanoi` or `#endless`, and `/structures/#stack`, `#linear`,
-`#circular`, `#list` or `#tree`, and `/scheduling/#fcfs`, `#sjf`, `#srt`, `#rr`, `#states` or `#compare`.
+`#circular`, `#list` or `#tree`, and `/scheduling/#fcfs`, `#sjf`, `#srt`, `#rr`, `#states` or `#compare`, and `/rpn/#evaluate`, `#rpn` or `#infix`,
+`/pipeline/#without`, `#with`, `#stall` or `#interrupt`, `/packets/#circuit`, `#packet`, `#lost` or `#fail`,
+`/paging/#pages`, `#segments` or `#thrashing`, `/logic/#half`, `#full`, `#chain`, `#nor`, `#nand` or `#jk`,
+`/network/#learn`, `#use` or `#deep`, and `/media/#image` or `#sound`.
 
 To test: `npm test` (needs Python 3, because it runs the Python shown on the page).
 To try it: `python3 -m http.server` in this folder, then open http://localhost:8000.
