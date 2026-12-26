@@ -1,0 +1,7 @@
+#faults{table-layout:fixed}
+#faults th{width:66px;font-weight:400;font-size:15px}
+#faults td{padding:3px 0;border:1px solid var(--line)}
+#faults tr:first-child td{font-weight:700}
+#faults .now{background:#FFF3D3}
+#requests{flex:1 0 100%}
+#map td:nth-child(2){text-align:left}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual memory</title>
+<meta name="description" content="Paging, page faults, segmentation and disk thrashing in 3D. Change the number of frames and the pages asked for. For A Level Computer Science 9618.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%231A2241' d='M0 0h8v8H0z'/%3E%3Cpath fill='%2382C9BE' d='M1 1.4h3v1.4H1zM3 3.3h2.5v1.4H3zM4.5 5.2H7v1.4H4.5z'/%3E%3C/svg%3E">
+<link rel="preload" href="../fonts/spectral-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/style.css">
+<link rel="stylesheet" href="../shared/page.css">
+<link rel="stylesheet" href="../shared/lesson.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="scene" aria-label="3D view">
+    <h1>Virtual memory</h1>
+    <div id="stage"></div>
+  </section>
+  <aside>
+    <nav id="pick" aria-label="What to show"></nav>
+    <p id="say" aria-live="polite"></p>
+    <div id="counts"></div>
+    <div class="controls">
+      <button id="step" type="button" class="main">Step</button>
+      <button id="run" type="button">Run</button>
+      <button id="back" type="button">Back</button>
+      <button id="restart" type="button">Restart</button>
+      <select id="speed" aria-label="Speed"><option value="2600">Slow</option><option value="1300" selected>Normal</option><option value="400">Fast</option></select>
+    </div>
+    <ol id="rules"></ol>
+    <form class="settings" data-for="pages" autocomplete="off">
+      <input id="requests" aria-label="Pages asked for" inputmode="numeric">
+      <p id="problem" role="alert"></p>
+      <label for="size">Frames</label><select id="size" class="short"></select>
+      <button id="example" type="button">Example</button>
+      <button id="shuffle" type="button">New pages</button>
+    </form>
+    <table id="faults" data-for="pages" aria-label="The frames after each request"><tbody></tbody></table>
+    <table id="map" class="key" data-for="segments"><thead><tr><th>Segment number</th><th>Segment</th><th>Base address</th><th>Size</th></tr></thead><tbody></tbody></table>
+    <form class="settings" data-for="segments" autocomplete="off">
+      <label for="segment">Segment</label><select id="segment" class="short"></select>
+      <label for="offset">Offset</label><input id="offset" class="short" inputmode="numeric" maxlength="3">
+      <p id="wrong" role="alert"></p>
+    </form>
+    <table id="crowd" data-for="thrashing"><thead><tr><th>Processes</th><th>Requests</th><th>Page faults</th><th>Rate</th></tr></thead><tbody></tbody></table>
+  </aside>
+  <p id="mark">cjs 2027</p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
