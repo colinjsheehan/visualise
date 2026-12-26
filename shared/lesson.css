@@ -26,3 +26,4 @@ tr.lit>*{background:#FFF3D3}
 #pick:has(:nth-child(4):last-child){grid-template-columns:1fr 1fr}
 .note{margin:10px 0 0;font-size:16px;color:var(--soft)}
 .note b{white-space:nowrap}
+.settings select:not(.short){min-width:104px}

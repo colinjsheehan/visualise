@@ -155,6 +155,27 @@ function makeWire({ thick = 0.055 }) {
   };
 }
 
+// Many small blocks side by side, drawn in one go: the pixels of an image. colours has one for each, row by row
+// from the top. null leaves a gap.
+function makePixels({ columns, rows, size }) {
+  const group = new THREE.Group(), count = columns * rows, material = solid();
+  const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(size * 0.94, size * 0.94, 0.5), material, count);
+  const place = new THREE.Matrix4(), colour = new THREE.Color();
+  group.add(blocks);
+  return {
+    group, materials: [], glow: 0,
+    dress({ colours }) {
+      colours.forEach((c, i) => {
+        const x = ((i % columns) - (columns - 1) / 2) * size, y = ((rows - 1) / 2 - Math.floor(i / columns)) * size;
+        blocks.setMatrixAt(i, c === null ? place.makeScale(0, 0, 0) : place.makeTranslation(x, y, 0));
+        blocks.setColorAt(i, colour.set(c ?? "#000000"));
+      });
+      blocks.instanceMatrix.needsUpdate = blocks.instanceColor.needsUpdate = true;
+    },
+    fade(opacity) { material.opacity = opacity; },
+  };
+}
+
 // A curved arrow. Its two ends and its bend glide separately, so it can swing from one node to another.
 function makeLink(thing) {
   const group = new THREE.Group(), material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 });
@@ -185,7 +206,7 @@ function makeLink(thing) {
   };
 }
 
-const MAKE = { box: makeBox, arrow: makeArrow, label: makeLabel, link: makeLink, gate: makeGate, ball: makeBall, wire: makeWire };
+const MAKE = { box: makeBox, arrow: makeArrow, label: makeLabel, link: makeLink, gate: makeGate, ball: makeBall, wire: makeWire, pixels: makePixels };
 
 // tapped(id) is called when someone clicks or taps a thing.
 export function createView(host, fixedLevel = null, tapped = null) {
