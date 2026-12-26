@@ -98,8 +98,9 @@ function makeArrow(thing) {
   };
 }
 
-function makeLabel({ w = 0.9, size = 60, align = "center" }) {
-  const group = new THREE.Group(), face = new Face(w, (size / 60) * 0.6, (g, wide, high, text, colour) => { g.fillStyle = colour; write(g, text, wide / 2, high / 2 + 2, size, wide, align); });
+// bar: true draws a line over the text, which means NOT.
+function makeLabel({ w = 0.9, size = 60, align = "center", bar = false }) {
+  const group = new THREE.Group(), face = new Face(w, (size / 60) * (bar ? 0.72 : 0.6), (g, wide, high, text, colour) => { g.fillStyle = colour; write(g, text, wide / 2, high / 2 + (bar ? 6 : 2), size, wide, align); if (bar) g.fillRect((wide - g.measureText(text).width) / 2, 2, g.measureText(text).width, 5); });
   group.add(face.mesh);
   return { group, materials: [], dress(t) { face.set(t.text, t.ink ?? "#A9B8E6"); }, fade(opacity) { face.mesh.material.opacity = opacity; } };
 }

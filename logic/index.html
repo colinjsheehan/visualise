@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logic circuits</title>
+<meta name="description" content="Half adder, full adder, 4-bit adder, SR and JK flip-flops in 3D. Change the inputs and watch each gate work out its output. For A Level Computer Science 9618.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%231A2241' d='M0 0h8v8H0z'/%3E%3Cpath fill='%2382C9BE' d='M1 1.4h3v1.4H1zM3 3.3h2.5v1.4H3zM4.5 5.2H7v1.4H4.5z'/%3E%3C/svg%3E">
+<link rel="preload" href="../fonts/spectral-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/style.css">
+<link rel="stylesheet" href="../shared/page.css">
+<link rel="stylesheet" href="../shared/lesson.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="scene" aria-label="3D view">
+    <h1>Logic circuits</h1>
+    <div id="stage"></div>
+  </section>
+  <aside>
+    <nav id="pick" aria-label="Circuit"></nav>
+    <p id="say" aria-live="polite"></p>
+    <div id="counts"></div>
+    <div class="controls">
+      <button id="step" type="button" class="main">Step</button>
+      <button id="run" type="button">Run</button>
+      <button id="back" type="button">Back</button>
+      <button id="restart" type="button">Restart</button>
+      <select id="speed" aria-label="Speed"><option value="2600">Slow</option><option value="1300" selected>Normal</option><option value="400">Fast</option></select>
+    </div>
+    <ol id="rules"></ol>
+    <div id="inputs" class="settings" role="group" aria-label="Change an input"></div>
+    <form id="sum" class="settings" data-for="chain" autocomplete="off">
+      <label for="a">A</label><input id="a" inputmode="numeric" maxlength="2">
+      <label for="b">B</label><input id="b" inputmode="numeric" maxlength="2">
+      <p id="problem" role="alert"></p>
+    </form>
+    <table id="truth" data-for="half full nor nand jk" aria-label="Truth table"><thead><tr></tr></thead><tbody></tbody></table>
+    <p class="hint">Tap an input in the picture to change it.</p>
+  </aside>
+  <p id="mark">cjs 2027</p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
