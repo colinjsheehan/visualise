@@ -1,18 +1,18 @@
-// Draws whatever layout.js asks for. Things are matched by id from one frame to
-// the next, so each one glides to its new place, appears or fades away.
+// Draws a list of things: boxes, arrows, curved links and labels. They are matched by id
+// from one frame to the next, so each one glides to its new place, appears or fades away.
 
 import * as THREE from "../vendor/three.module.min.js";
 import { RoundedBoxGeometry } from "../vendor/addons/RoundedBoxGeometry.js";
-import { createStage, discard, Face, FONT, still } from "../shared/stage.js";
-import { createFloor } from "../shared/floor.js";
+import { createStage, discard, Face, FONT, still } from "./stage.js";
+import { createFloor } from "./floor.js";
 
 const NAVY = "#1A2241";
 
-function write(g, text, x, y, size, width) {
+function write(g, text, x, y, size, width, align = "center") {
   do g.font = `700 ${size}px ${FONT}`; while (g.measureText(text).width > width && (size -= 3) > 20);
-  g.textAlign = "center";
+  g.textAlign = align;
   g.textBaseline = "middle";
-  g.fillText(text, x, y);
+  g.fillText(text, { left: 4, center: x, right: 2 * x - 4 }[align], y);
 }
 
 // What is written on the front of a box.
@@ -90,10 +90,10 @@ function makeArrow(thing) {
   };
 }
 
-function makeLabel() {
-  const group = new THREE.Group(), face = new Face(0.9, 0.6, (g, w, h, text) => { g.fillStyle = "#A9B8E6"; write(g, text, w / 2, h / 2 + 2, 60, w); });
+function makeLabel({ w = 0.9, size = 60, align = "center" }) {
+  const group = new THREE.Group(), face = new Face(w, (size / 60) * 0.6, (g, wide, high, text, colour) => { g.fillStyle = colour; write(g, text, wide / 2, high / 2 + 2, size, wide, align); });
   group.add(face.mesh);
-  return { group, materials: [], dress(t) { face.set(t.text); }, fade(opacity) { face.mesh.material.opacity = opacity; } };
+  return { group, materials: [], dress(t) { face.set(t.text, t.ink ?? "#A9B8E6"); }, fade(opacity) { face.mesh.material.opacity = opacity; } };
 }
 
 // A curved arrow. Its two ends and its bend glide separately, so it can swing from one node to another.

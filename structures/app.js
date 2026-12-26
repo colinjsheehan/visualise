@@ -2,7 +2,7 @@
 
 import { STRUCTURES, filled, runAll } from "./structures.js";
 import { LAYOUTS } from "./layout.js";
-import { createView } from "./view.js";
+import { createView } from "../shared/things.js";
 import { createPlayer } from "../shared/player.js";
 
 const $ = (id) => document.getElementById(id);

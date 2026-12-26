@@ -1,5 +1,5 @@
 // Says what should be on the stage for a frame, and where. No graphics here:
-// view.js moves each thing to its place, and matches things up by id.
+// shared/things.js moves each thing to its place, and matches things up by id.
 //
 //   box    { id, kind, x, y, z, w, h, d, style, text: [...], colour, ink, glow, opacity, from }
 //   arrow  { id, kind, x, y, z, angle, text, colour }     x, y is the tip; angle 0 points right
