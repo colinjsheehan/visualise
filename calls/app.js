@@ -60,10 +60,10 @@ const player = createPlayer({
 });
 
 function restart() {
-  const { run, screen } = PROGRAMS[page];
+  const { run, screen, tree } = PROGRAMS[page];
   frames = run(Number($("n").value));
   at = 0;
-  view?.load({ deepest: Math.max(...frames.map((f) => f.stack.length)), rows: screen ? frames.at(-1).output.length : 0, limit: page === "endless" ? LIMIT : 0 });
+  view?.load({ deepest: Math.max(...frames.map((f) => f.stack.length)), rows: screen ? frames.at(-1).output.length : 0, limit: page === "endless" ? LIMIT : 0, last: tree || frames[0].pegs ? frames.at(-1) : null });
   writeListing();
   player.restart();
 }

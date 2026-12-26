@@ -1,29 +1,19 @@
-// Draws the call stack as a pile of 3D frames. It decides nothing about the
+// Draws the call stack as a pile of 3D frames, with the tree of calls or the
+// Hanoi pegs above it when the program has them. It decides nothing about the
 // program: it is given frames of the trace, and moves each call to its place.
 
 import * as THREE from "../vendor/three.module.min.js";
 import { RoundedBoxGeometry } from "../vendor/addons/RoundedBoxGeometry.js";
-import { createStage, discard, Face, FONT, still } from "../shared/stage.js";
+import { createStage, discard, Face, still } from "../shared/stage.js";
 import { createFloor } from "../shared/floor.js";
+import { NAVY, WHITE, YELLOW, CORAL, PALE, waiting, write } from "./look.js";
+import { createTree } from "./tree.js";
+import { createPegs } from "./pegs.js";
 
-const NAVY = "#1A2241", WHITE = "#ffffff", YELLOW = "#F3C969", CORAL = "#F0806A", PALE = "#82C9BE";
-// A waiting call is violet at the bottom of the stack and turns green as the stack gets deeper.
-const RAMP = ["#7A55DB", "#3D6BE0", "#1287B0", "#0F8F74"].map((c) => new THREE.Color(c));
 const WIDTH = 9, HEIGHT = 1.15, DEPTH = 3, STEP = 1.27, SCREEN = 3.6;
 
 const { clamp } = THREE.MathUtils;
 const ease = (t) => t * t * (3 - 2 * t);
-const waiting = (depth) => {
-  const at = clamp(depth / 7, 0, 1) * (RAMP.length - 1), i = Math.min(RAMP.length - 2, Math.floor(at));
-  return RAMP[i].clone().lerp(RAMP[i + 1], at - i);
-};
-
-function write(g, text, x, y, size, width, align = "left") {
-  do g.font = `700 ${size}px ${FONT}`; while (g.measureText(text).width > width && (size -= 3) > 20);
-  g.textAlign = align;
-  g.textBaseline = "middle";
-  g.fillText(text, x, y);
-}
 
 function drawFrame(g, w, h, name, n, note, ink) {
   const y = h / 2 + 3;
@@ -117,6 +107,7 @@ export function createView(host, fixedLevel = null) {
       ball.visible = true;
       calls.forEach((c, i) => { if (i < calls.length - 1) c.face.set(frame.stack[i].name, frame.stack[i].n, frame.stack[i].note, WHITE); });
     } else words(frame);
+    set.above?.show(frame, smooth ? ms : 0);
     stage.wake();
   }
 
@@ -140,6 +131,7 @@ export function createView(host, fixedLevel = null) {
       discard(c.group);
       return false;
     });
+    if (set?.above?.move(seconds, dt)) busy = true;
     if (token) {
       const t = clamp((seconds - token.began) / token.length, 0, 1);
       ball.position.set(WIDTH / 2 - 1.2, token.from + (token.to - token.from) * ease(t), DEPTH / 2 + 0.9 + Math.sin(t * Math.PI) * 0.6);
@@ -151,14 +143,16 @@ export function createView(host, fixedLevel = null) {
 
   return {
     // deepest: the most frames there will be. rows: lines of output, or 0 for no screen.
-    load({ deepest, rows, limit }) {
+    // last: the final frame, when the tree of calls or the pegs are to be shown.
+    load({ deepest, rows, limit, last }) {
       [...calls, ...leaving].forEach((c) => discard(c.group));
       calls = [];
       leaving = [];
       token = null;
       ball.visible = false;
       if (set) discard(set.group);
-      const group = new THREE.Group(), top = (Math.max(deepest, 4) + 0.6) * STEP;
+      const group = new THREE.Group();
+      let top = (Math.max(deepest, 4) + 0.6) * STEP;
       set = { group, rows };
       if (rows) {
         const height = Math.min(Math.max(rows, 4) * 0.8 + 1.1, top + HEIGHT / 2);
@@ -178,9 +172,16 @@ export function createView(host, fixedLevel = null) {
         label.mesh.position.set(-WIDTH / 2 + 2.1, (limit + 0.56) * STEP + 0.6, DEPTH / 2);
         group.add(line, label.mesh);
       }
+      let right = rows ? WIDTH / 2 + 1.1 + SCREEN : WIDTH / 2 + 0.4;
+      if (last) {
+        const above = (set.above = last.pegs ? createPegs(last.pegs) : createTree(last.made));
+        above.group.position.y = (deepest + 0.9) * STEP + 0.4;
+        group.add(above.group);
+        top = above.group.position.y + above.height - 1.2;
+        right = Math.max(right, above.width / 2);
+      }
       stage.scene.add(group);
-      const right = rows ? WIDTH / 2 + 1.1 + SCREEN : WIDTH / 2 + 0.4;
-      stage.look(new THREE.Box3(new THREE.Vector3(-WIDTH / 2 - 0.4, -HEIGHT / 2 - 0.3, -DEPTH / 2), new THREE.Vector3(right, top + (limit ? 2.6 : 1.7), DEPTH / 2 + 0.4)), { turn: -0.2, elevation: 0.2 });
+      stage.look(new THREE.Box3(new THREE.Vector3(last ? -right : -WIDTH / 2 - 0.4, -HEIGHT / 2 - 0.3, -DEPTH / 2), new THREE.Vector3(right, top + (limit ? 2.6 : 1.7), DEPTH / 2 + 0.4)), { turn: -0.2, elevation: 0.2 });
     },
     show,
   };

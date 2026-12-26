@@ -1,4 +1,4 @@
-#pick{grid-template-columns:repeat(4,auto)}
+#pick{grid-template-columns:repeat(3,auto)}
 #pick button:nth-child(3){grid-column:auto}
 #say{min-height:4.05em}
 #tabs{grid-template-columns:1fr 1fr}

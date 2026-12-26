@@ -38,6 +38,26 @@ test("the stack changes by one frame at a time, last on first off, and every cal
   }
 });
 
+test("Fib gives the Fibonacci numbers, and repeats work to do it", () => {
+  const { choices, run } = PROGRAMS.fibonacci;
+  assert.deepEqual(choices.map((n) => last(run(n)).main), [0, 1, 1, 2, 3, 5].map((v) => `Answer = ${v}`));
+  const end = last(run(5));
+  assert.equal(end.calls, 15);
+  assert.equal(end.made.filter((c) => c.name === "Fib(2)").length, 3);
+  assert.ok(end.made.every((c) => c.value !== null));
+  assert.equal(Math.max(...run(5).map((f) => f.stack.length)), 5); // the stack holds one path of the tree, never all of it
+  for (const f of run(5)) f.stack.forEach((c, i) => assert.equal(f.made.find((m) => m.id === c.id).parent, f.stack[i - 1]?.id));
+});
+
+test("Hanoi moves every disc to C, one at a time, never onto a smaller one", () => {
+  for (const n of PROGRAMS.hanoi.choices) {
+    const frames = PROGRAMS.hanoi.run(n), end = last(frames);
+    assert.deepEqual(end.pegs, { A: [], B: [], C: Array.from({ length: n }, (_, i) => n - i) });
+    assert.equal(end.output.length, 2 ** n - 1);
+    for (const { pegs } of frames) for (const discs of Object.values(pegs)) assert.deepEqual(discs, [...discs].sort((a, b) => b - a));
+  }
+});
+
 test("without a base case the stack fills up", () => {
   const end = last(PROGRAMS.endless.run(3));
   assert.ok(end.full);
@@ -63,13 +83,13 @@ for case in json.load(sys.stdin):
     with contextlib.redirect_stdout(screen):
         try: exec(case["source"], names)
         except RecursionError: overflow = True
-    out.append([screen.getvalue().split("\\n")[:-1][:${LIMIT}], names.get("Answer"), overflow])
+    out.append([screen.getvalue().split("\\n")[:-1][:${LIMIT} if case["endless"] else None], names.get("Answer"), overflow])
 print(json.dumps(out))`;
   const got = JSON.parse(execFileSync("python3", ["-c", program], { input: JSON.stringify(cases) }));
   all.forEach(([id, , frames], i) => {
     const end = last(frames);
-    assert.deepEqual(end.output.map(String), got[i][0]);
-    if (id === "factorial") assert.equal(end.main, `Answer = ${got[i][1]}`);
+    assert.deepEqual(end.output.map(String), got[i][0], all[i][0]);
+    if (["factorial", "fibonacci"].includes(id)) assert.equal(end.main, `Answer = ${got[i][1]}`);
     assert.equal(got[i][2], end.full);
   });
 });
