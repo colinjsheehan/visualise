@@ -172,7 +172,7 @@ function makeLink(thing) {
       drawn = thick;
       now = now ? now.map((n, i) => n + (goal[i] - n) * k) : goal;
       const [x1, y1, x2, y2, bend] = now, a = new THREE.Vector3(x1, y1, 0), b = new THREE.Vector3(x2, y2, 0);
-      const up = new THREE.Vector3(0, bend * 1.3, 0), lean = bend ? up : new THREE.Vector3(0, (y2 - y1) * 0.35, 0);
+      const up = new THREE.Vector3(0, bend * 1.3, 0), lean = bend ? up : thing.straight ? b.clone().sub(a).multiplyScalar(0.33) : new THREE.Vector3(0, (y2 - y1) * 0.35, 0);
       const curve = new THREE.CubicBezierCurve3(a, a.clone().add(lean), bend ? b.clone().add(up) : b.clone().sub(lean), b);
       const along = curve.getTangent(1);
       tip.position.copy(b).addScaledVector(along, -0.2);
