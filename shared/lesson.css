@@ -24,3 +24,5 @@ tr.lit>*{background:#FFF3D3}
 .settings [role=alert]{flex:1 0 100%;margin:0;color:var(--error);font-weight:700}
 .settings [role=alert]:empty{display:none}
 #pick:has(:nth-child(4):last-child){grid-template-columns:1fr 1fr}
+.note{margin:10px 0 0;font-size:16px;color:var(--soft)}
+.note b{white-space:nowrap}
