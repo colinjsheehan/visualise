@@ -1,0 +1,6 @@
+#pick{grid-template-columns:repeat(4,auto)}
+#pick button:nth-child(3){grid-column:auto}
+#say{min-height:4.05em}
+#tabs{grid-template-columns:1fr 1fr}
+#listing li{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding-left:calc(6px + var(--in)*1ch + 2ch);text-indent:-2ch}
+#listing li.first{margin-top:10px}

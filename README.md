@@ -6,10 +6,11 @@
 - `sort/algorithms.js` turns each algorithm into a list of frames. It has no graphics and is fully tested.
 - `sort/view.js` draws whatever a frame says. `sort/app.js` joins the two to the page.
 - `path/search.js` does the same for Dijkstra's algorithm and A*. `path/maps.js` holds the maps.
+- `calls/calls.js` does the same for four recursive programs.
 - `shared/` holds what every visualisation uses: stage, camera, glow, logo, the Step and Run buttons, and styles.
 
 Link straight to one with `/sort/#linear`, `#binary`, `#bubble`, `#insertion` or `#race`, and
-`/path/#dijkstra`, `#astar` or `#compare`.
+`/path/#dijkstra`, `#astar` or `#compare`, and `/calls/#countdown`, `#factorial`, `#binary` or `#endless`.
 
 To test: `npm test` (needs Python 3, because it runs the Python shown on the page).
 To try it: `python3 -m http.server` in this folder, then open http://localhost:8000.
