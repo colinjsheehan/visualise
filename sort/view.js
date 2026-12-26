@@ -5,7 +5,6 @@ import * as THREE from "../vendor/three.module.min.js";
 import { RoundedBoxGeometry } from "../vendor/addons/RoundedBoxGeometry.js";
 import { createStage, discard, Face, FONT, still } from "../shared/stage.js";
 import { createFloor } from "../shared/floor.js";
-import { createLogo } from "../shared/logo.js";
 import { track } from "../shared/tracks.js";
 
 const NAVY = "#1A2241", YELLOW = "#F3C969", CORAL = "#F0806A", PALE = "#82C9BE";
@@ -223,11 +222,8 @@ export function createView(host, fixedLevel = null) {
   });
   const wake = () => { restAt = performance.now() + 12000; stage.wake(); };
 
-  // A floor to stand on, and the logo behind.
   const floor = createFloor();
   stage.scene.add(floor);
-  const logo = createLogo(4.4, wake);
-  stage.scene.add(logo);
 
   return {
     // rows: [{ data, pointers, title, target }], from the top one down.
@@ -244,9 +240,6 @@ export function createView(host, fixedLevel = null) {
       floor.position.y = -first.standHeight - 0.02;
       const top = (rows.length - 1) * step + tall * (lifts && !race ? 2 : 1) + 0.5;
       const box = new THREE.Box3(new THREE.Vector3(-first.halfWidth, -first.standHeight - 0.1, -first.front), new THREE.Vector3(first.halfWidth, top + (race ? 2.6 : 0.9), first.front));
-      logo.position.set(first.halfWidth * 0.62, top + (race ? 1.5 : lifts ? -1.2 : 1.6), -7);
-      logo.scale.setScalar(race ? 0.75 : 1);
-      logo.rotation.set(0, -0.3, 0);
       stage.look(box, { turn: 0.16, elevation: 0.24 });
       wake();
     },

@@ -5,7 +5,6 @@ import * as THREE from "../vendor/three.module.min.js";
 import { RoundedBoxGeometry } from "../vendor/addons/RoundedBoxGeometry.js";
 import { createStage, discard, Face, FONT, still } from "../shared/stage.js";
 import { createFloor } from "../shared/floor.js";
-import { createLogo } from "../shared/logo.js";
 import { track } from "../shared/tracks.js";
 
 const NAVY = "#1A2241", WHITE = "#ffffff", YELLOW = "#F3C969", CORAL = "#F0806A", TEAL = "#1FB595", PALE = "#82C9BE", BLUE = "#4E7BF0", QUIET = "#53609B";
@@ -215,8 +214,8 @@ export function createView(host, { fixedLevel = null, onSquare }) {
     },
   });
   const wake = () => { restAt = performance.now() + 12000; stage.wake(); };
-  const logo = createLogo(4.6, wake), floor = createFloor();
-  stage.scene.add(floor, logo);
+  const floor = createFloor();
+  stage.scene.add(floor);
 
   return {
     // list: [{ graph, astar, title }], from the back one forwards.
@@ -226,10 +225,8 @@ export function createView(host, { fixedLevel = null, onSquare }) {
       const [first] = boards, back = first.depth + 4, two = boards.length > 1;
       boards.forEach((b, i) => { b.group.position.set(0, (boards.length - 1 - i) * 2.4, (i - boards.length + 1) * back); stage.scene.add(b.group); });
       const { width, depth, tall } = first, z = -(boards.length - 1) * back - depth / 2, top = (boards.length - 1) * 2.4;
-      stage.look(new THREE.Box3(new THREE.Vector3(-width / 2, two ? -2.8 : -1.5, z - (two ? 3 : 4)), new THREE.Vector3(width / 2, top + tall * 0.4, depth / 2)), { turn: two ? 0 : 0.1, elevation: two ? 0.88 : 0.82 });
+      stage.look(new THREE.Box3(new THREE.Vector3(-width / 2, two ? -2.8 : -1.5, z - (two ? 3 : 2.4)), new THREE.Vector3(width / 2, top + tall * 0.4, depth / 2)), { turn: two ? 0 : 0.1, elevation: two ? 0.88 : 0.82 });
       floor.position.set(0, -0.85, z / 2);
-      logo.position.set(width * 0.32, top + 2.2, z - 3);
-      logo.rotation.set(-0.5, -0.12, 0, "YXZ");
       wake();
     },
     show(frames, ms) { boards.forEach((b, i) => b.show(frames[i], ms)); wake(); },

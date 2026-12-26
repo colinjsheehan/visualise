@@ -7,6 +7,7 @@ import { EffectComposer } from "../vendor/addons/EffectComposer.js";
 import { RenderPass } from "../vendor/addons/RenderPass.js";
 import { UnrealBloomPass } from "../vendor/addons/UnrealBloomPass.js";
 import { OutputPass } from "../vendor/addons/OutputPass.js";
+import { createLogo } from "./logo.js";
 
 export const FONT = '"Gill Sans", "Gill Sans MT", "Gill Sans Nova", Calibri, "Segoe UI", system-ui, sans-serif';
 export const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -70,6 +71,9 @@ export function createStage(host, { background, move, pick, fixedLevel = null })
   sun.position.set(-7, 12, 14);
   scene.add(sun);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 300);
+  const logo = createLogo(() => wake());
+  camera.add(logo); // so it never turns or moves
+  scene.add(camera);
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
@@ -127,6 +131,7 @@ export function createStage(host, { background, move, pick, fixedLevel = null })
     composer.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    logo.place(camera, w, h);
     wake();
   }
   setLevel(fixedLevel ?? 0);
