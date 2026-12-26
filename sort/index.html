@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search and sort</title>
+<meta name="description" content="Linear search, binary search, bubble sort and insertion sort in 3D, one line of pseudocode at a time. For A Level Computer Science 9618.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%231A2241' d='M0 0h8v8H0z'/%3E%3Cpath fill='%2382C9BE' d='M1 5h1.5v2H1zM3.2 3.5h1.5V7H3.2zM5.5 1.5H7V7H5.5z'/%3E%3C/svg%3E">
+<link rel="preload" href="../fonts/spectral-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="scene" aria-label="3D view of the array">
+    <h1>Search and sort</h1>
+    <div id="stage"></div>
+  </section>
+  <aside>
+    <nav id="pick" aria-label="Algorithm"></nav>
+    <p id="say" aria-live="polite"></p>
+    <div id="counts"></div>
+    <div class="controls">
+      <button id="step" type="button" class="main">Step</button>
+      <button id="run" type="button">Run</button>
+      <button id="back" type="button">Back</button>
+      <button id="restart" type="button">Restart</button>
+      <select id="speed" aria-label="Speed"><option value="1500">Slow</option><option value="750" selected>Normal</option><option value="170">Fast</option></select>
+    </div>
+    <form id="setup">
+      <label for="data">Numbers</label><select id="data"></select>
+      <label for="own" class="own">Your numbers</label><input id="own" class="own" inputmode="numeric" autocomplete="off" aria-describedby="problem">
+      <label for="find" class="find">Find</label><input id="find" class="find" type="number" min="1" max="99" inputmode="numeric" aria-describedby="problem">
+      <p id="problem" role="alert"></p>
+    </form>
+    <section id="code">
+      <div id="tabs" role="group" aria-label="Show the algorithm in"><button type="button" data-tab="words">Words</button><button type="button" data-tab="pseudocode">Pseudocode</button><button type="button" data-tab="python">Python</button></div>
+      <ol id="listing"></ol>
+    </section>
+    <p class="hint">The left and right arrow keys step back and forward.</p>
+  </aside>
+  <p id="mark">cjs 2027</p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

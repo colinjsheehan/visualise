@@ -1,0 +1,17 @@
+/* Epsom College Malaysia colours and fonts, as on cs.epsomcollege.edu.my. */
+@font-face{font-family:"Spectral";src:url("../fonts/spectral-600.woff2") format("woff2");font-weight:600;font-display:swap}
+:root{color-scheme:light;--blue:#1A2241;--teal:#119C83;--teal-dark:#0B7564;--pale:#82C9BE;--mist:#EEF6F4;--soft:#4F5870;--line:#DCE3EA;--edge:#8791A8;--error:#A8321C;
+--title:"Perpetua","Perpetua MT","Spectral",Georgia,serif;--text:"Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--blue);font:17px/1.45 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2{font-family:var(--title);font-weight:600;line-height:1.1}
+button,select,input{font:inherit;color:var(--blue);background:#fff;border:1px solid var(--edge);border-radius:8px;min-height:44px;padding:8px 12px}
+button,select{cursor:pointer}
+button:hover:not(:disabled){border-color:var(--teal-dark);background:var(--mist)}
+button:disabled{opacity:.45;cursor:default}
+.main,.main:hover:not(:disabled){background:var(--teal-dark);color:#fff;border-color:var(--teal-dark)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+ol{list-style:none;margin:0;padding:0}
+#mark{margin:0;display:flex;align-items:center;gap:5px;font:600 17px/1 var(--title)}
+#mark::before{content:"";width:14px;height:15px;background:currentColor;-webkit-mask:url(../brand/colin.png) center/contain no-repeat;mask:url(../brand/colin.png) center/contain no-repeat}
