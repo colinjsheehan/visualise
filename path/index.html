@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find the shortest path</title>
+<meta name="description" content="Dijkstra's algorithm and A* in 3D, with the working table filling in at every step. For A Level Computer Science 9618.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%231A2241' d='M0 0h8v8H0z'/%3E%3Cpath stroke='%2382C9BE' fill='none' d='M2 6l1.5-4L6 5'/%3E%3C/svg%3E">
+<link rel="preload" href="../fonts/spectral-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/style.css">
+<link rel="stylesheet" href="../shared/page.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="scene" aria-label="3D map">
+    <h1>Find the shortest path</h1>
+    <div id="stage"></div>
+  </section>
+  <aside>
+    <nav id="pick" aria-label="Algorithm"></nav>
+    <p id="say" aria-live="polite"></p>
+    <div id="counts"></div>
+    <div class="controls">
+      <button id="step" type="button" class="main">Step</button>
+      <button id="run" type="button">Run</button>
+      <button id="back" type="button">Back</button>
+      <button id="restart" type="button">Restart</button>
+      <select id="speed" aria-label="Speed"><option value="2600">Slow</option><option value="1300" selected>Normal</option><option value="300">Fast</option></select>
+    </div>
+    <div id="setup">
+      <label for="map">Map</label><select id="map"></select>
+      <button id="shuffle" type="button">New walls</button>
+      <p id="tip">Tap a square to add or remove a wall.</p>
+    </div>
+    <section id="code">
+      <div id="tabs" role="group" aria-label="Show"><button type="button" data-tab="table">Working</button><button type="button" data-tab="method">Method</button></div>
+      <div id="working"><table id="table"></table><ol id="listing"></ol></div>
+    </section>
+    <p class="hint">The left and right arrow keys step back and forward.</p>
+  </aside>
+  <p id="mark">cjs 2027</p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

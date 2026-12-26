@@ -55,7 +55,8 @@ export function discard(object) {
 }
 
 // move(seconds, dt) is called before each picture. It returns true while anything is still moving.
-export function createStage(host, { background, move, fixedLevel = null }) {
+// pick(raycaster) is called when someone clicks or taps the stage without dragging.
+export function createStage(host, { background, move, pick, fixedLevel = null }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.domElement.setAttribute("aria-hidden", "true"); // the page says all of this in text
   host.append(renderer.domElement);
@@ -134,12 +135,19 @@ export function createStage(host, { background, move, fixedLevel = null }) {
 
   // Drag to look from another side, double-click to go back. A finger moving up or down still scrolls the page.
   const canvas = renderer.domElement;
-  canvas.addEventListener("pointerdown", (e) => canvas.setPointerCapture(e.pointerId));
+  let down = null;
+  canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); down = [e.clientX, e.clientY]; });
   canvas.addEventListener("pointermove", (e) => {
     if (!canvas.hasPointerCapture(e.pointerId)) return;
     user.turn = clamp(user.turn - e.movementX * 0.005, -0.7, 0.7);
     if (e.pointerType === "mouse") user.lift = clamp(user.lift + e.movementY * 0.004, -0.25, 0.8);
     wake();
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (!pick || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+    const box = canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2), camera);
+    pick(ray);
   });
   canvas.addEventListener("dblclick", () => { Object.assign(user, { turn: 0, lift: 0 }); wake(); });
 

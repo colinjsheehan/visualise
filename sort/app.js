@@ -3,6 +3,7 @@
 import { ALGORITHMS, beats, ready } from "./algorithms.js";
 import { CHOICES, LESSON, parse } from "./data.js";
 import { createView } from "./view.js";
+import { createPlayer } from "../shared/player.js";
 
 const $ = (id) => document.getElementById(id);
 const PAGES = { ...ALGORITHMS, race: { name: "Sort race", race: ["bubble", "insertion"] } };
@@ -12,7 +13,6 @@ let numbers = [];      // as chosen, before a binary search puts them in order
 let find = 0;
 let runs = [];         // the frames of each algorithm on show: one, or two in the race
 let at = 0;            // how many steps have been taken
-let timer = 0;
 
 let view = null;
 try {
@@ -75,47 +75,18 @@ function writeLit() {
   }
 }
 
-function refresh(ms = 0) {
+function refresh(ms) {
   $("say").textContent = sentence();
   writeCounts();
   if (!PAGES[page].race) writeLit();
   view?.show(runs.map(frameOf), ms);
-  $("run").textContent = timer ? "Pause" : "Run";
-  $("step").disabled = $("run").disabled = at >= length();
-  $("back").disabled = $("restart").disabled = at === 0;
 }
 
-// ---- Moving through the steps ----
-
-const pace = () => Number($("speed").value);
-function pause() { clearTimeout(timer); timer = 0; }
-function go(to, ms = 0) {
-  at = Math.max(0, Math.min(length(), to));
-  refresh(ms);
-}
-function runOn() {
-  timer = setTimeout(() => {
-    if (at + 1 >= length()) pause(); else runOn();
-    go(at + 1, pace() * 0.8);
-  }, at === 0 ? 0 : pace());
-}
-
-$("step").addEventListener("click", () => { pause(); go(at + 1, Math.min(600, pace() * 0.8)); });
-$("back").addEventListener("click", () => { pause(); go(at - 1, 250); });
-$("restart").addEventListener("click", () => { pause(); go(0, 400); });
-$("run").addEventListener("click", () => {
-  if (timer) { pause(); refresh(); } else { runOn(); $("run").textContent = "Pause"; }
-});
-document.addEventListener("keydown", (event) => {
-  if (event.target.matches("select, input") || event.ctrlKey || event.metaKey || event.altKey) return;
-  const button = { ArrowRight: "step", ArrowLeft: "back" }[event.key];
-  if (button) { event.preventDefault(); $(button).click(); }
-});
+const player = createPlayer({ length, show(step, ms) { at = step; refresh(ms); } });
 
 // ---- Choosing an algorithm and its data ----
 
 function restart() {
-  pause();
   const algorithm = PAGES[page];
   const data = algorithm.sorted ? numbers.slice().sort((a, b) => a - b) : numbers;
   const ids = algorithm.race ?? [page];
@@ -127,7 +98,7 @@ function restart() {
     data, lifts: id === "insertion", pointers: algorithm.race ? [] : ALGORITHMS[id].pointers,
     title: algorithm.race && ALGORITHMS[id].name, target: algorithm.search ? find : undefined,
   })));
-  go(0);
+  player.restart();
 }
 
 let tab = "pseudocode";
