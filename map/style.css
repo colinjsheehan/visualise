@@ -20,8 +20,9 @@ h3.marked::before{content:"";display:inline-block;width:14px;height:14px;margin-
 .section b{font:600 24px/1 var(--title);min-width:1.3em;color:var(--teal-dark)}
 .go{margin-bottom:6px;font-weight:700;color:var(--teal-dark)}
 .questions{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;font-variant-numeric:tabular-nums}
-.questions li{padding:3px 0;border-bottom:1px solid var(--line)}
-.questions li{display:flex;justify-content:space-between;gap:8px}
+.questions li{border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.questions a{flex:1;padding:9px 0;text-underline-offset:3px}
+.note{margin:6px 0;font-size:16px;color:var(--soft)}
 .questions small{font-size:15px;color:var(--soft)}
 #view button{margin-top:8px}
 @media(max-width:820px){.questions{font-size:16px}}

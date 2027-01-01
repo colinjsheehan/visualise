@@ -3,6 +3,7 @@
 import { sections, topics, leadsTo, comesAfter } from "./syllabus.js";
 import { now, read, watch, practise, answerOnline, from } from "./links.js";
 import { COVERS, PAPERS, asked, total, online, marksFor, ready, on } from "./exam.js";
+import { paperLink } from "./papers.js";
 import { layout, byPaper, height, most } from "./layout.js";
 import { find } from "./search.js";
 import { COLOUR, BEFORE, AFTER } from "./colours.js";
@@ -85,8 +86,12 @@ function exam(id) {
     ...(here.length ? [make("h4", {}, "Answer and check online"), ...here.map((q) => outside(id)([`${q}${marksFor(q) ? `, ${many(marksFor(q), "mark")}` : ""}`, answerOnline(q)]))] : []),
     ...PAPERS.flatMap((n) => {
       const some = all.filter((q) => asked(id, n).includes(q)), rest = some.filter((q) => !here.includes(q));
-      return rest.length ? [make("h4", {}, `Paper ${n}: ${counted(some)}`), ...list("questions", rest, (q) => make("li", {}, q, marks(q)))] : [];
+      const linked = rest.filter(paperLink), others = rest.length - linked.length;
+      return rest.length ? [make("h4", {}, `Paper ${n}: ${counted(some)}`),
+        ...(linked.length ? list("questions", linked, (q) => make("li", {}, make("a", { href: paperLink(q), target: "_blank", rel: "noopener" }, q), marks(q))) : []),
+        ...(others ? [make("p", { className: "note" }, linked.length ? `${others} more in papers we haven't linked yet.` : "We haven't linked these papers yet.")] : [])] : [];
     }),
+    ...(all.some((q) => !here.includes(q) && paperLink(q)) ? [make("p", { className: "note" }, "Each link opens the whole paper. Sign in with your school Google account.")] : []),
     make("details", {}, make("summary", {}, "How these are counted"),
       make("p", {}, "J_25 (43) Q2(e) means June 2025, Paper 43, question 2, part (e). N is November. The number beside it is the marks for the parts listed, and a part can test other topics too."),
       make("p", {}, `We searched ${COVERS.papers} question papers from the ${COVERS.sessions} sessions, ${COVERS.from} to ${COVERS.to}. A question used in two papers of one session counts once. We can't add up the marks on a few papers, so those have no number.`),

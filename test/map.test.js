@@ -5,6 +5,7 @@ import { sections, topics, leadsTo, comesAfter } from "../map/syllabus.js";
 import { now, read, watch, practise, answerOnline, from } from "../map/links.js";
 import { asked as count, total, ready, on, marksFor, COVERS } from "../map/exam.js";
 import { questions, marks } from "../map/questions.js";
+import { paperLink } from "../map/papers.js";
 import { layout, byPaper, around, PILLAR, PLATE } from "../map/layout.js";
 import { models } from "../map/models.js";
 import { build } from "../map/build.js";
@@ -139,4 +140,18 @@ test("every visualisation has a way back to the map", () => {
   for (const folder of new Set(Object.values(watch).flat().map(([, href]) => href).filter((h) => h.startsWith("../")).map((h) => h.split("/")[1]))) {
     assert.match(readFileSync(new URL(`../${folder}/index.html`, import.meta.url), "utf8"), /shared\/back\.js/, folder);
   }
+});
+
+test("a question opens its own paper, and one without a paper has no link", () => {
+  assert.match(paperLink("J_22 (42) Q1"), /^https:\/\/drive\.google\.com\/file\/d\/18YL6O23I6_hld7cqOC17s76GV7jHWVk3\/view$/);
+  assert.equal(paperLink("J_26 (32) Q4"), null);
+  const links = new Map(); // no two papers share a file
+  for (const q of Object.values(questions).flat()) {
+    const link = paperLink(q);
+    if (!link) continue;
+    const paper = q.match(/^\S+ \(\d+/)[0];
+    assert.ok(!links.has(link) || links.get(link) === paper, q);
+    links.set(link, paper);
+  }
+  assert.ok(links.size > 50);
 });
