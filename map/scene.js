@@ -14,7 +14,8 @@ export const COLOUR = { 1: PALE, 2: "#B9C6EE", 3: TEAL, 4: CORAL, now: YELLOW };
 const FROM = { map: { turn: 0, elevation: 0.8 }, section: { turn: 0, elevation: 1 } };
 const SEAT = -0.34, NAME = 0.58; // on top of a pillar: the model at the back, the name along the front
 // A model's colours on each colour of pillar, so that they always stand out.
-const shades = (hot, cool) => Object.fromEntries(Object.entries({ white: WHITE, navy: NAVY, soft: "#C3CFF0", hot, cool }).map(([name, c]) => [name, new THREE.Color(c)]));
+// White is a little grey, because full white would glow.
+const shades = (hot, cool) => Object.fromEntries(Object.entries({ white: "#ccd2e0", navy: NAVY, soft: "#C3CFF0", hot, cool }).map(([name, c]) => [name, new THREE.Color(c)]));
 const SHADES = { [PALE]: shades(CORAL, TEAL), [COLOUR[2]]: shades(CORAL, TEAL), [TEAL]: shades(YELLOW, PALE), [CORAL]: shades(YELLOW, TEAL), [YELLOW]: shades(CORAL, TEAL) };
 const TALL = 1.35; // pillars stand this much taller on the whole map, where there is no writing to hide
 
@@ -133,7 +134,7 @@ export function createMap(host, { plan, papers, topics, colour, tapped, level = 
       const { size } = pillar, own = colour(pillar.id, section.n), group = new THREE.Group();
       const material = new THREE.MeshStandardMaterial({ color: own, metalness: 0.15, roughness: 0.38, emissive: own, emissiveIntensity: 0.06 });
       const box = new THREE.Mesh(new RoundedBoxGeometry(PILLAR.w * size, pillar.h, PILLAR.d * size, 3, 0.08).translate(0, pillar.h / 2, 0), material);
-      const paint = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.42, emissive: WHITE, emissiveIntensity: 0.02 });
+      const paint = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.8 });
       const model = new THREE.Mesh(build(models[pillar.id], SHADES[own]), paint);
       model.position.z = SEAT * size;
       box.userData = model.userData = { section: section.n, topic: pillar.id };
@@ -194,7 +195,7 @@ export function createMap(host, { plan, papers, topics, colour, tapped, level = 
       const bright = id === topic ? 1.15 : lit ? 1 : p.section === section ? 0.6 : 0.4;
       p.material.color.set(p.own).multiplyScalar(bright);
       p.material.emissiveIntensity = id === topic ? 0.25 : lit ? 0.06 : 0;
-      p.paint.color.setScalar(bright);
+      p.paint.color.setScalar(Math.min(1, bright)); // any brighter and white parts would glow
       p.top.mesh.visible = p.section === section;
     }
     goal = section ? 1 : TALL;
