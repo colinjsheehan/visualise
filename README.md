@@ -10,7 +10,7 @@
 - `structures/structures.js` does the same for a stack, two queues, a linked list and a binary tree. `structures/layout.js` says where everything goes.
 - `scheduling/scheduling.js` does the same for four scheduling routines and the process states. `scheduling/layout.js` says where everything goes.
 - `rpn/`, `pipeline/`, `packets/`, `paging/`, `logic/`, `network/` and `media/` all work the same way: a file of the same name makes the frames, `layout.js` says where everything goes and `app.js` joins them to the page.
-- `map/` is a 3D map of the whole syllabus. `map/syllabus.js` lists the sections, the topics and what leads to what. `map/links.js` holds the resources, and what is in lessons now: add a line to add a link. `map/questions.js` holds past paper references, never the questions. `map/#19` opens a section and `map/#binary-search` a topic.
+- `map/` is a 3D map of the whole syllabus. `map/syllabus.js` lists the sections, the topics and what leads to what. `map/links.js` holds the resources, and what is in lessons now: add a line to add a link. `map/questions.js` holds past paper references, never the questions. `map/models.js` builds a small model for each topic from the parts in `map/kit.js`. `map/#19` opens a section and `map/#binary-search` a topic.
 - `shared/lesson.js` runs those seven pages. To make another, write the frames and the layout and hand them to `createLesson`.
 - `shared/things.js` draws any list of boxes, gates, wires, links and labels. `shared/pieces.js` has the colours and the most used pieces.
 - `shared/` holds what every visualisation uses: stage, camera, glow, logo, the Step and Run buttons, and styles.

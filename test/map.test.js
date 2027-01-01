@@ -5,6 +5,8 @@ import { sections, topics, leadsTo, comesAfter } from "../map/syllabus.js";
 import { now, watch, practise, answerOnline } from "../map/links.js";
 import { questions } from "../map/questions.js";
 import { layout, PILLAR, PLATE } from "../map/layout.js";
+import { models } from "../map/models.js";
+import { build } from "../map/build.js";
 import { find } from "../map/search.js";
 
 const all = sections.flatMap((s) => s.parts.flatMap((p) => p.topics));
@@ -63,9 +65,9 @@ test("pillars stay on their own plate, don't touch, and the tallest stand at the
   const plan = layout(sections, asked);
   for (const s of plan) {
     for (const p of s.pillars) {
-      assert.ok(Math.abs(p.x - s.x) + PILLAR / 2 <= PLATE.w / 2 && Math.abs(p.z - s.z) + PILLAR / 2 <= PLATE.d / 2, p.id);
+      assert.ok(Math.abs(p.x - s.x) + (PILLAR.w * p.size) / 2 <= PLATE.w / 2 && Math.abs(p.z - s.z) + (PILLAR.d * p.size) / 2 <= PLATE.d / 2, p.id);
       for (const q of s.pillars) {
-        if (q !== p) assert.ok(Math.max(Math.abs(p.x - q.x), Math.abs(p.z - q.z)) > PILLAR, `${p.id} ${q.id}`);
+        if (q !== p) assert.ok(Math.abs(p.x - q.x) > PILLAR.w * p.size || Math.abs(p.z - q.z) > PILLAR.d * p.size, `${p.id} ${q.id}`);
         if (q.z < p.z) assert.ok(q.h >= p.h, `${p.id} hides behind ${q.id}`);
       }
     }
@@ -82,4 +84,16 @@ test("search finds a topic by name first, then by what it asks for", () => {
   assert.equal(ids("19")[0], 19);
   assert.deepEqual(ids("zebra"), []);
   assert.deepEqual(ids("  "), []);
+});
+
+test("every topic has a model of its own, and it fits on its pillar", () => {
+  assert.deepEqual(Object.keys(models).sort(), [...all].sort());
+  assert.equal(new Set(Object.values(models).map((m) => JSON.stringify(m))).size, all.length);
+  const colours = Object.fromEntries(["white", "navy", "hot", "cool", "soft"].map((c) => [c, { r: 1, g: 1, b: 1 }]));
+  for (const [id, parts] of Object.entries(models)) {
+    const g = build(parts, colours), { min, max } = g.boundingBox;
+    assert.ok(g.attributes.position.array.every(Number.isFinite), id);
+    const size = [min, max].map((v) => v.toArray().map((n) => n.toFixed(2)).join(" ")).join(" to ");
+    assert.ok(min.x >= -0.73 && max.x <= 0.73 && min.z >= -0.66 && max.z <= 0.6 && min.y >= -0.09 && max.y <= 1.2, `${id}: ${size}`);
+  }
 });
