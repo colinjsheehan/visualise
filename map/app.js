@@ -3,7 +3,7 @@
 import { sections, topics, leadsTo, comesAfter } from "./syllabus.js";
 import { now, watch, practise, answerOnline } from "./links.js";
 import { questions } from "./questions.js";
-import { layout } from "./layout.js";
+import { layout, byPaper } from "./layout.js";
 import { find } from "./search.js";
 import { createMap, COLOUR } from "./scene.js";
 import { many } from "../shared/pieces.js";
@@ -30,17 +30,22 @@ const times = (id) => (asked(id) ? many(asked(id), "question") : "");
 const heading = (text) => make("h3", {}, text);
 const group = (title, ...children) => [heading(title), ...children];
 
+// A heading with a square in the colour it has on the map.
+function marked(text, own) {
+  const made = make("h3", { className: "marked" }, text);
+  made.style.setProperty("--own", own);
+  return made;
+}
+
 function wholeMap() {
-  const key = [[COLOUR[1], "Paper 1"], [COLOUR[2], "Paper 2"], [COLOUR[3], "Paper 3"], [COLOUR[4], "Papers 3 and 4"], [COLOUR.now, "In lessons now"]].map(([c, text]) => {
-    const item = make("li", {}, text);
-    item.style.setProperty("--own", c);
-    return item;
-  });
   return [
     make("p", { id: "need" }, "Tap a section to fly in, then tap a topic. The taller the topic, the more often it has been asked since June 2021."),
-    make("ul", { id: "key" }, ...key),
-    ...group(`In lessons, ${now.name}`, make("div", { className: "topics" }, ...now.topics.map((id) => topicLink(id, times(id))))),
-    ...group("All sections", make("div", { className: "sections" }, ...sections.map(sectionLink))),
+    marked(`In lessons, ${now.name}`, COLOUR.now),
+    make("div", { className: "topics" }, ...now.topics.map((id) => topicLink(id, times(id)))),
+    ...byPaper(sections).flatMap((p) => [
+      marked(p.name, COLOUR[Math.max(...p.sections[0].papers)]),
+      make("div", { className: "sections" }, ...p.sections.map(sectionLink)),
+    ]),
   ];
 }
 
@@ -134,7 +139,7 @@ addEventListener("hashchange", () => { clear(); show(); });
 
 try {
   const level = new URLSearchParams(location.search).get("draw");
-  map = createMap($("stage"), { plan: layout(sections, asked), topics, colour, tapped, level: level === null ? null : Number(level) });
+  map = createMap($("stage"), { plan: layout(sections, asked), papers: byPaper(sections), topics, colour, tapped, level: level === null ? null : Number(level) });
 } catch {
   $("stage").className = "none";
   $("stage").textContent = "This device can't show the 3D map. The list has everything that is on it.";

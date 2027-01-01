@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { sections, topics, leadsTo, comesAfter } from "../map/syllabus.js";
 import { now, watch, practise, answerOnline } from "../map/links.js";
 import { questions } from "../map/questions.js";
-import { layout, PILLAR, PLATE } from "../map/layout.js";
+import { layout, byPaper, around, PILLAR, PLATE } from "../map/layout.js";
 import { models } from "../map/models.js";
 import { build } from "../map/build.js";
 import { find } from "../map/search.js";
@@ -95,5 +95,14 @@ test("every topic has a model of its own, and it fits on its pillar", () => {
     assert.ok(g.attributes.position.array.every(Number.isFinite), id);
     const size = [min, max].map((v) => v.toArray().map((n) => n.toFixed(2)).join(" ")).join(" to ");
     assert.ok(min.x >= -0.73 && max.x <= 0.73 && min.z >= -0.66 && max.z <= 0.6 && min.y >= -0.09 && max.y <= 1.2, `${id}: ${size}`);
+  }
+});
+
+test("each paper's sections stand together, with no other paper's among them", () => {
+  const groups = byPaper(sections), plan = layout(sections, asked);
+  assert.deepEqual(groups.map((g) => [g.name, g.sections.length]), [["Paper 1", 8], ["Paper 2", 4], ["Paper 3", 6], ["Papers 3 and 4", 2]]);
+  for (const g of groups) {
+    const own = plan.filter((p) => g.sections.some((s) => s.n === p.n)), [left, right, back, front] = around(own, PLATE);
+    for (const p of plan) if (!own.includes(p)) assert.ok(p.x < left || p.x > right || p.z < back || p.z > front, `${p.n} is in ${g.name}`);
   }
 });

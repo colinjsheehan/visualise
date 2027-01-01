@@ -50,6 +50,17 @@ function plateFace(g, w, h, number, name) {
   const left = 26 + g.measureText(number).width;
   fit(g, name, [left, 0, w - left - 6, h], { size: 74, weight: "600", font: TITLE, align: "left" });
 }
+// A paper's name between two halves of a line, which run the length of its sections.
+function paperFace(g, w, h, text, ink) {
+  g.fillStyle = WHITE;
+  g.font = `600 ${h * 0.74}px ${TITLE}`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(text, w / 2, h / 2);
+  const line = (w - g.measureText(text).width) / 2 - 40;
+  g.fillStyle = ink;
+  for (const x of [0, w - line]) g.fillRect(x, h / 2 - 7, line, 14);
+}
 function signFace(g, w, h, text) {
   g.font = `700 64px ${FONT}`;
   const wide = Math.min(w, g.measureText(text).width + 56);
@@ -63,7 +74,7 @@ function signFace(g, w, h, text) {
 const flat = (face, x, y, z) => { face.mesh.rotation.x = -Math.PI / 2; face.mesh.position.set(x, y, z); return face.mesh; };
 
 // plan: what layout() made. topics: Map of id to { name }. tapped is called with a section number or a topic id.
-export function createMap(host, { plan, topics, colour, tapped, level = null }) {
+export function createMap(host, { plan, papers, topics, colour, tapped, level = null }) {
   const pillars = new Map();
   let arcs = null, signs = [], chosen = null, grown = still.matches ? 1 : 0, drawn = 1, turned = 1, tall = TALL, goal = TALL;
 
@@ -138,9 +149,18 @@ export function createMap(host, { plan, topics, colour, tapped, level = null }) 
   const frame = new THREE.Mesh(new RoundedBoxGeometry(PILLAR.w + 0.17, 0.1, PILLAR.d + 0.17, 3, 0.04), new THREE.MeshBasicMaterial({ color: new THREE.Color(WHITE).multiplyScalar(1.4) }));
   frame.visible = false;
   stage.scene.add(frame);
+  // Each paper's name runs up the outer side of its sections.
+  for (const paper of papers) {
+    const own = plan.filter((p) => paper.sections.some((s) => s.n === p.n)), [left, right, back, front] = around(own, PLATE), onRight = left > 0;
+    paper.face = new Face(front - back, 2.3, paperFace);
+    const mesh = flat(paper.face, onRight ? right + 1.35 : left - 1.35, 0, (back + front) / 2);
+    mesh.rotation.z = onRight ? -Math.PI / 2 : Math.PI / 2;
+    stage.scene.add(mesh);
+  }
   const dark = (own) => own === TEAL;
   function write() { // once the fonts have loaded
     for (const s of plan) s.face.set(s.n, s.name);
+    for (const p of papers) p.face.set(p.name, COLOUR[Math.max(...p.sections[0].papers)]);
     for (const [id, p] of pillars) p.top.set(topics.get(id).name, dark(p.own) ? WHITE : NAVY);
     stage.wake();
   }
@@ -178,6 +198,7 @@ export function createMap(host, { plan, topics, colour, tapped, level = null }) 
       p.top.mesh.visible = p.section === section;
     }
     goal = section ? 1 : TALL;
+    for (const p of papers) p.face.mesh.visible = !section;
     for (const s of plan) { // the other sections step back
       s.face.mesh.visible = !section || s.n === section;
       s.plate.material.color.set(IDLE).multiplyScalar(s.face.mesh.visible ? 1 : 0.5);
@@ -195,7 +216,7 @@ export function createMap(host, { plan, topics, colour, tapped, level = null }) 
       stage.scene.add(arcs);
       drawn = still.matches ? 1 : 0;
     }
-    if (!section) return stage.look(box(around(plan, { w: PLATE.w + 0.6, d: PLATE.d + 0.4 }), 3), FROM.map, seconds);
+    if (!section) return stage.look(box(around(plan, { w: PLATE.w + 4.6, d: PLATE.d + 3 }), 1), FROM.map, seconds);
     const home = plan.find((s) => s.n === section), far = [...before, ...after].map((id) => pillars.get(id)).filter((p) => p.section !== section);
     const [l, r, b, f] = around([home], { w: PLATE.w + 0.5, d: PLATE.d + 0.3 });
     const whole = far.length ? around(far.map((p) => plan.find((s) => s.n === p.section)), { w: PLATE.w + 1, d: PLATE.d }) : [l, r, b, f];
