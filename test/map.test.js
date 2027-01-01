@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { sections, topics, leadsTo, comesAfter } from "../map/syllabus.js";
-import { now, watch, practise, answerOnline } from "../map/links.js";
-import { questions } from "../map/questions.js";
+import { now, read, watch, practise, answerOnline, from } from "../map/links.js";
+import { asked as count, total, ready, on, marksFor, COVERS } from "../map/exam.js";
+import { questions, marks } from "../map/questions.js";
 import { layout, byPaper, around, PILLAR, PLATE } from "../map/layout.js";
 import { models } from "../map/models.js";
 import { build } from "../map/build.js";
@@ -25,7 +26,7 @@ test("papers: 1 to 8 are Paper 1, 9 to 12 Paper 2, 13 to 20 Paper 3, and 19 and 
 });
 
 test("every line, link and question belongs to a real topic", () => {
-  for (const id of [...now.topics, ...Object.keys(watch), ...Object.keys(practise), ...Object.keys(questions), ...Object.entries(leadsTo).flat(2)]) assert.ok(topics.has(id), id);
+  for (const id of [...now.topics, ...Object.keys(read), ...Object.keys(watch), ...Object.keys(practise), ...Object.keys(questions), ...Object.entries(leadsTo).flat(2)]) assert.ok(topics.has(id), id);
 });
 
 test("nothing has to be learned before itself", () => {
@@ -104,5 +105,38 @@ test("each paper's sections stand together, with no other paper's among them", (
   for (const g of groups) {
     const own = plan.filter((p) => g.sections.some((s) => s.n === p.n)), [left, right, back, front] = around(own, PLATE);
     for (const p of plan) if (!own.includes(p)) assert.ok(p.x < left || p.x > right || p.z < back || p.z > front, `${p.n} is in ${g.name}`);
+  }
+});
+
+test("marks are only given for questions we list, and add up", () => {
+  const listed = new Set(Object.values(questions).flat());
+  for (const [q, n] of Object.entries(marks)) { assert.ok(listed.has(q), q); assert.ok(Number.isInteger(n) && n > 0 && n <= 75, `${q}: ${n}`); }
+  const some = ["J_22 (42) Q1", "J_25 (33) Q11"]; // we have no marks for Paper 33 of June 2025
+  assert.equal(marksFor(some[1]), null);
+  assert.deepEqual(total(some), { marks: marks[some[0]], known: 1 });
+  assert.match(`${COVERS.from} ${COVERS.to}`, /^June 2021 June 2026$/);
+});
+
+test("choosing a paper counts only that paper's questions", () => {
+  for (const id of all) assert.equal([1, 2, 3, 4].reduce((sum, p) => sum + count(id, p).length, 0), count(id).length, id);
+  assert.ok(count("recursion", 4).length && count("recursion", 4).every((q) => q.includes("(4")));
+  assert.ok(on(sections[18], 4) && !on(sections[12], 4) && on(sections[12], null));
+  assert.ok(on(sections[18], 2), "Paper 2 has asked for searches and sorts too");
+});
+
+test("a topic has a bright edge only when there is something to open", () => {
+  assert.ok(ready("stacks") && ready("exceptions"));
+  assert.ok(!ready("dns"));
+});
+
+test("our pages are told which topic they were opened from, and other pages are not", () => {
+  assert.equal(from("stacks", "../structures/#stack"), "../structures/?topic=stacks#stack");
+  assert.equal(from("stacks", "https://cs.epsomcollege.edu.my/p4/?task=j22-42-q1"), "https://cs.epsomcollege.edu.my/p4/?task=j22-42-q1&topic=stacks");
+  assert.equal(from("oop", read.oop[0][1]), read.oop[0][1]);
+});
+
+test("every visualisation has a way back to the map", () => {
+  for (const folder of new Set(Object.values(watch).flat().map(([, href]) => href).filter((h) => h.startsWith("../")).map((h) => h.split("/")[1]))) {
+    assert.match(readFileSync(new URL(`../${folder}/index.html`, import.meta.url), "utf8"), /shared\/back\.js/, folder);
   }
 });

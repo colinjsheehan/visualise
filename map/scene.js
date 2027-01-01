@@ -5,12 +5,12 @@ import { RoundedBoxGeometry } from "../vendor/addons/RoundedBoxGeometry.js";
 import { createStage, discard, Face, FONT, still } from "../shared/stage.js";
 import { createFloor } from "../shared/floor.js";
 import { NAVY, PALE, TEAL, CORAL, YELLOW, WHITE, IDLE } from "../shared/pieces.js";
+import { COLOUR, BEFORE, AFTER } from "./colours.js";
 import { around, PILLAR, PLATE } from "./layout.js";
 import { models } from "./models.js";
 import { build } from "./build.js";
 
 const TITLE = '"Perpetua", "Perpetua MT", "Spectral", Georgia, serif';
-export const COLOUR = { 1: PALE, 2: "#B9C6EE", 3: TEAL, 4: CORAL, now: YELLOW };
 const FROM = { map: { turn: 0, elevation: 0.8 }, section: { turn: 0, elevation: 1 } };
 const SEAT = -0.34, NAME = 0.58; // on top of a pillar: the model at the back, the name along the front
 // A model's colours on each colour of pillar, so that they always stand out.
@@ -62,9 +62,14 @@ function paperFace(g, w, h, text, ink) {
   g.fillStyle = ink;
   for (const x of [0, w - line]) g.fillRect(x, h / 2 - 7, line, 14);
 }
-function signFace(g, w, h, text) {
+const SIGN = 7; // how wide a sign can be
+function wideAs(g, w, text) {
   g.font = `700 64px ${FONT}`;
-  const wide = Math.min(w, g.measureText(text).width + 56);
+  return Math.min(w, g.measureText(text).width + 56);
+}
+const signWidth = (text) => wideAs(document.createElement("canvas").getContext("2d"), SIGN * 128, text) / (SIGN * 128);
+function signFace(g, w, h, text) {
+  const wide = wideAs(g, w, text);
   g.fillStyle = WHITE;
   g.beginPath();
   g.moveTo((w - wide) / 2, 0); g.lineTo((w + wide) / 2, 0); g.lineTo((w + wide) / 2, h); g.lineTo((w - wide) / 2, h);
@@ -75,9 +80,9 @@ function signFace(g, w, h, text) {
 const flat = (face, x, y, z) => { face.mesh.rotation.x = -Math.PI / 2; face.mesh.position.set(x, y, z); return face.mesh; };
 
 // plan: what layout() made. topics: Map of id to { name }. tapped is called with a section number or a topic id.
-export function createMap(host, { plan, papers, topics, colour, tapped, level = null }) {
+export function createMap(host, { plan, papers, topics, colour, ready, tapped, level = null }) {
   const pillars = new Map();
-  let arcs = null, signs = [], chosen = null, grown = still.matches ? 1 : 0, drawn = 1, turned = 1, tall = TALL, goal = TALL;
+  let arcs = null, signs = [], chosen = null, near = new Set(), grown = still.matches ? 1 : 0, drawn = 1, turned = 1, tall = TALL, goal = TALL;
 
   const stage = createStage(host, {
     background: NAVY, fixedLevel: level,
@@ -90,10 +95,14 @@ export function createMap(host, { plan, papers, topics, colour, tapped, level = 
         moving = true;
       }
       for (const p of pillars.values()) {
+        if (p.now !== p.h) { // growing or shrinking, when one paper is chosen
+          const step = still.matches ? 9 : dt * 2.4;
+          p.now = p.now < p.h ? Math.min(p.h, p.now + step) : Math.max(p.h, p.now - step);
+          moving = true;
+        }
         const t = Math.min(1, Math.max(0, grown * 1.6 - p.late)), up = 1 - (1 - t) ** 3;
-        p.box.scale.y = Math.max(0.01, up) * tall;
-        p.top.mesh.position.y = p.h * p.box.scale.y + 0.012;
-        p.model.position.y = p.h * p.box.scale.y;
+        p.box.scale.y = (Math.max(0.01, up) * tall * p.now) / p.built;
+        p.lid.position.y = p.built * p.box.scale.y;
         p.model.scale.setScalar(Math.max(0.01, up) * p.size * (1 + (tall - 1) * 0.5));
       }
       if (turned < 1) { // the chosen model turns round once, to show every side
@@ -112,9 +121,9 @@ export function createMap(host, { plan, papers, topics, colour, tapped, level = 
       return moving;
     },
     pick(ray) {
-      const hit = ray.intersectObjects(solid, false)[0]?.object.userData;
-      if (!hit) return;
-      tapped(hit.topic ?? hit.section, hit.section);
+      const sign = ray.intersectObjects(signs.map((s) => s.mesh), false).find((h) => Math.abs(h.uv.x - 0.5) < h.object.userData.wide / 2);
+      const hit = sign?.object.userData ?? ray.intersectObjects(solid, false)[0]?.object.userData;
+      if (hit) tapped(hit.topic ?? hit.section, hit.section, near.has(hit.topic)); // joined by an arrow: go straight there
     },
   });
   const solid = [], shape = new RoundedBoxGeometry(PLATE.w, 0.35, PLATE.d, 3, 0.14);
@@ -122,6 +131,7 @@ export function createMap(host, { plan, papers, topics, colour, tapped, level = 
   floor.position.y = -0.6;
   stage.scene.add(floor);
 
+  const edge = new THREE.BoxGeometry(1, 0.07, 0.05), lit = new THREE.MeshBasicMaterial({ color: new THREE.Color(WHITE).multiplyScalar(0.9) });
   for (const section of plan) {
     const plate = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ color: IDLE, metalness: 0.2, roughness: 0.45 }));
     plate.position.set(section.x, -0.18, section.z);
@@ -137,13 +147,21 @@ export function createMap(host, { plan, papers, topics, colour, tapped, level = 
       const paint = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.8 });
       const model = new THREE.Mesh(build(models[pillar.id], SHADES[own]), paint);
       model.position.z = SEAT * size;
+      const lid = new THREE.Group(); // all that sits on top
       box.userData = model.userData = { section: section.n, topic: pillar.id };
       const top = new Face((PILLAR.w - 0.06) * size, NAME * size, topFace);
-      group.add(box, model, flat(top, 0, pillar.h + 0.012, (PILLAR.d / 2 - NAME / 2 - 0.05) * size));
+      lid.add(model, flat(top, 0, 0.012, (PILLAR.d / 2 - NAME / 2 - 0.05) * size));
+      if (ready(pillar.id)) { // a bright edge: there is something to open
+        const bar = new THREE.Mesh(edge, lit);
+        bar.scale.x = PILLAR.w * size * 0.86;
+        bar.position.set(0, -0.05, (PILLAR.d * size) / 2);
+        lid.add(bar);
+      }
+      group.add(box, lid);
       group.position.set(pillar.x, 0, pillar.z);
       stage.scene.add(group);
       solid.push(box, model);
-      pillars.set(pillar.id, { ...pillar, section: section.n, box, model, paint, material, own, top, high: pillar.h + model.geometry.boundingBox.max.y * size, late: ((pillar.x + 20) / 40) * 0.5 });
+      pillars.set(pillar.id, { ...pillar, built: pillar.h, now: pillar.h, lid, section: section.n, box, model, paint, material, own, top, above: model.geometry.boundingBox.max.y * size, late: ((pillar.x + 20) / 40) * 0.5 });
     }
   }
   // A bright frame round the foot of the chosen pillar.
@@ -167,11 +185,11 @@ export function createMap(host, { plan, papers, topics, colour, tapped, level = 
   }
 
   // An arrow from one pillar to another. It leaves and lands just above the models.
-  function arc(from, to) {
+  function arc(from, to, colour) {
     const side = Math.abs(from.x - to.x) < 0.5 ? (PILLAR.w * from.size) / 2 : 0; // one behind the other: go round the side
-    const end = (p) => new THREE.Vector3(p.x + side, p.high + 0.06, p.z + SEAT * p.size), a = end(from), b = end(to), far = a.distanceTo(b);
+    const end = (p) => new THREE.Vector3(p.x + side, p.h + p.above + 0.06, p.z + SEAT * p.size), a = end(from), b = end(to), far = a.distanceTo(b);
     const middle = a.clone().lerp(b, 0.5).setY(Math.max(a.y, b.y) + 0.9 + far * 0.28).add(new THREE.Vector3(side * 1.5, side ? -0.5 : 0, 0)), thick = 0.045 + far * 0.004;
-    const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(PALE).multiplyScalar(1.5) });
+    const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(1.5) });
     const head = new THREE.Mesh(new THREE.ConeGeometry(thick * 3.2, thick * 8, 20), material), down = b.clone().sub(middle).normalize();
     const neck = b.clone().addScaledVector(down, -thick * 7);
     head.position.copy(b).addScaledVector(down, -thick * 4);
@@ -183,15 +201,16 @@ export function createMap(host, { plan, papers, topics, colour, tapped, level = 
   const box = ([left, right, back, front], top) => new THREE.Box3(new THREE.Vector3(left, 0, back), new THREE.Vector3(right, top, front));
 
   // Show the whole map, one section, or one topic with the topics before and after it.
-  function show({ section = null, topic = null, before = [], after = [] }, seconds = 1.1) {
+  function show({ section = null, topic = null, before = [], after = [], heights = null, on = () => true, large = false }, seconds = 1.1) {
     if (arcs) discard(arcs);
     signs.forEach((s) => { s.mesh.removeFromParent(); s.dispose(); });
     if (chosen) pillars.get(chosen).model.rotation.y = 0;
     turned = topic && topic !== chosen && !still.matches ? 0 : 1;
     arcs = null; signs = []; chosen = topic;
-    const near = new Set([topic, ...before, ...after]);
+    near = new Set([...before, ...after]);
     for (const [id, p] of pillars) {
-      const lit = topic ? near.has(id) : !section || p.section === section;
+      if (heights) p.h = heights(id);
+      const lit = topic ? id === topic || near.has(id) : section ? p.section === section : on(p.section);
       const bright = id === topic ? 1.15 : lit ? 1 : p.section === section ? 0.6 : 0.4;
       p.material.color.set(p.own).multiplyScalar(bright);
       p.material.emissiveIntensity = id === topic ? 0.25 : lit ? 0.06 : 0;
@@ -199,9 +218,9 @@ export function createMap(host, { plan, papers, topics, colour, tapped, level = 
       p.top.mesh.visible = p.section === section;
     }
     goal = section ? 1 : TALL;
-    for (const p of papers) p.face.mesh.visible = !section;
+    for (const p of papers) p.face.mesh.visible = !section && p.sections.some((s) => on(s.n));
     for (const s of plan) { // the other sections step back
-      s.face.mesh.visible = !section || s.n === section;
+      s.face.mesh.visible = section ? s.n === section : on(s.n);
       s.plate.material.color.set(IDLE).multiplyScalar(s.face.mesh.visible ? 1 : 0.5);
     }
     write();
@@ -211,7 +230,7 @@ export function createMap(host, { plan, papers, topics, colour, tapped, level = 
       frame.position.set(at.x, 0.05, at.z);
       frame.scale.set(at.size, 1, at.size);
       arcs = new THREE.Group();
-      const all = [...before.map((id) => arc(pillars.get(id), at)), ...after.map((id) => arc(at, pillars.get(id)))];
+      const all = [...before.map((id) => arc(pillars.get(id), at, BEFORE)), ...after.map((id) => arc(at, pillars.get(id), AFTER))];
       for (const { line, head } of all) arcs.add(line, head);
       arcs.userData = { all };
       stage.scene.add(arcs);
@@ -222,15 +241,17 @@ export function createMap(host, { plan, papers, topics, colour, tapped, level = 
     const [l, r, b, f] = around([home], { w: PLATE.w + 0.5, d: PLATE.d + 0.3 });
     const whole = far.length ? around(far.map((p) => plan.find((s) => s.n === p.section)), { w: PLATE.w + 1, d: PLATE.d }) : [l, r, b, f];
     const view = [Math.min(l, whole[0]), Math.max(r, whole[1]), Math.min(b, whole[2]), Math.max(f, whole[3])];
-    const size = Math.max((view[1] - view[0]) / 19, (view[3] - view[2]) / 17, 0.7); // signs stay readable from far away
+    const size = Math.max((view[1] - view[0]) / 19, (view[3] - view[2]) / 17, 0.7) * (large ? 1.35 : 1); // signs stay readable from far away
     const stacked = {}; // signs in one section stand on top of each other
     for (const p of far.length ? [...far, pillars.get(topic)] : []) {
       const up = stacked[p.section] = (stacked[p.section] ?? -1) + 1, over = plan.find((s) => s.n === p.section);
-      const sign = new Face(7, 0.72, signFace);
+      const sign = new Face(SIGN, 0.72, signFace);
       sign.set(topics.get(p.id).name);
+      sign.mesh.userData = { topic: p.id, section: p.section, wide: signWidth(topics.get(p.id).name) };
       sign.mesh.scale.setScalar(size);
       sign.mesh.rotation.x = -FROM.section.elevation;
-      sign.mesh.position.set(over.x, 2.9 + 0.85 * size * up, over.z - PLATE.d / 2 - 0.5 * size * up);
+      const half = (sign.mesh.userData.wide * SIGN * size) / 2, x = Math.max(view[0] + half, Math.min(view[1] - half, over.x)); // all of it in view
+      sign.mesh.position.set(x, 2.9 + 0.85 * size * up, over.z - PLATE.d / 2 - 0.5 * size * up);
       sign.mesh.material.depthTest = false;
       sign.mesh.renderOrder = 5;
       stage.scene.add(sign.mesh);

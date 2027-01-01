@@ -21,8 +21,9 @@ export const byPaper = (sections) => [...new Set(sections.map((s) => s.papers.jo
 }));
 
 // asked(id) says how many times a topic has been asked.
+export const most = (sections, asked) => Math.max(...sections.flatMap((s) => s.parts.flatMap((p) => p.topics)).map(asked));
 export function layout(sections, asked) {
-  const most = Math.max(...sections.flatMap((s) => s.parts.flatMap((p) => p.topics)).map(asked));
+  const top = most(sections, asked);
   return sections.map(({ n, name, parts }) => {
     const at = place(n), topics = parts.flatMap((p) => p.topics);
     const tall = [...topics].sort((a, b) => asked(b) - asked(a)); // tallest at the back, so none is hidden
@@ -33,7 +34,7 @@ export function layout(sections, asked) {
       n, name, ...at,
       pillars: tall.map((id, i) => {
         const row = Math.floor(i / across), inRow = Math.min(across, tall.length - row * across);
-        return { id, size, h: height(asked(id), most), x: at.x + ((i % across) - (inRow - 1) / 2) * GAP.x * size, z: at.z - 0.86 + (row - (deep - 1) / 2) * GAP.z * size };
+        return { id, size, h: height(asked(id), top), x: at.x + ((i % across) - (inRow - 1) / 2) * GAP.x * size, z: at.z - 0.86 + (row - (deep - 1) / 2) * GAP.z * size };
       }),
     };
   });

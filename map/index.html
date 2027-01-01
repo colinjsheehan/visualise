@@ -16,12 +16,15 @@
   <section class="scene" aria-label="3D map">
     <h1>Syllabus map</h1>
     <div id="stage"></div>
+    <div id="flat" hidden></div>
   </section>
   <aside>
     <form role="search"><input id="search" type="search" placeholder="Search the syllabus" aria-label="Search the syllabus" autocomplete="off"></form>
+    <div class="papers"><span>Paper</span><div id="papers" role="group" aria-label="Show one paper"></div></div>
     <nav id="trail" aria-label="Back to"></nav>
     <div id="found" class="topics" aria-live="polite" hidden></div>
     <div id="view"></div>
+    <div id="tools"><button id="kind" type="button">Flat map</button><button id="present" type="button">Present</button></div>
   </aside>
   <p id="mark">cjs 2027</p>
 </main>

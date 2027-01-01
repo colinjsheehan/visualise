@@ -6,6 +6,14 @@ const SITE = "https://cs.epsomcollege.edu.my/";
 // Topics in lessons now. They are yellow on the map.
 export const now = { name: "January 2027", topics: ["linear-search", "binary-search", "insertion-sort", "bubble-sort", "recursion", "unwinding", "dijkstra", "a-star"] };
 
+// Read about it: our study guides.
+const guide = (slug, name) => [name, `${SITE}y13/guide/${slug}/`];
+export const read = {
+  "oop": [guide("classes-and-constructors", "Classes, attributes and constructors"), guide("inheritance-and-polymorphism", "Inheritance and polymorphism")],
+  "file-processing": [guide("text-files", "Reading and writing text files")],
+  "exceptions": [guide("exception-handling", "Exception handling")],
+};
+
 // See it move: our 3D visualisations.
 export const watch = {
   "bitmaps": [["Store a bitmap", "../media/#image"]],
@@ -67,4 +75,12 @@ const online = ["J_22 (41) Q1", "J_22 (41) Q2", "J_22 (42) Q1", "J_22 (42) Q2", 
 export function answerOnline(reference) {
   const [, series, year, paper, question] = reference.match(/^([JN])_(\d\d) \((\d\d)[^)]*\) Q(\d+)/);
   return online.includes(`${series}_${year} (${paper}) Q${question}`) ? `${SITE}p4/?task=${series.toLowerCase()}${year}-${paper}-q${question}` : null;
+}
+
+// Our own pages get the topic in their address, so that they can offer a way back to it. See shared/back.js.
+const WITH_A_WAY_BACK = /^(\.\.\/|https:\/\/cs\.epsomcollege\.edu\.my\/(kata|p4|cpu)\/)/;
+export function from(topic, href) {
+  if (!WITH_A_WAY_BACK.test(href)) return href;
+  const [page, part] = href.split("#");
+  return `${page}${page.includes("?") ? "&" : "?"}topic=${topic}${part ? `#${part}` : ""}`;
 }

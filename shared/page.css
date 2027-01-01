@@ -39,6 +39,7 @@ aside{display:flex;flex-direction:column;padding:8px 18px 14px;overflow-y:auto}
   main{display:block;height:auto}
   .scene{height:min(52vh,100vw)}
   .scene h1{font-size:26px;left:14px;top:12px}
+  .scene .back{left:14px!important;top:38px!important}
   aside{display:block}
   #mark{position:static;justify-content:center;padding:4px 0 24px;color:var(--soft);opacity:1}
   #say{font-size:18px}

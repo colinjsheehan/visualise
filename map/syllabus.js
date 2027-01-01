@@ -252,8 +252,8 @@ export const sections = Object.entries(PARTS).map(([title, parts]) => {
     parts: Object.entries(parts).map(([part, topics]) => ({ name: part, topics: topics.map(([id]) => id) })),
   };
 });
-export const topics = new Map(Object.entries(PARTS).flatMap(([title, parts]) =>
-  Object.values(parts).flat().map(([id, name, need]) => [id, { id, name, need, section: parseInt(title, 10) }])));
+export const topics = new Map(Object.entries(PARTS).flatMap(([title, parts]) => Object.entries(parts).flatMap(([part, all]) =>
+  all.map(([id, name, need]) => [id, { id, name, need, part, section: parseInt(title, 10) }]))));
 
 // "Learn this first": each line is a topic, then the topics it leads to.
 export const leadsTo = {
