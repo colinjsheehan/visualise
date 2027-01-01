@@ -1,0 +1,85 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { sections, topics, leadsTo, comesAfter } from "../map/syllabus.js";
+import { now, watch, practise, answerOnline } from "../map/links.js";
+import { questions } from "../map/questions.js";
+import { layout, PILLAR, PLATE } from "../map/layout.js";
+import { find } from "../map/search.js";
+
+const all = sections.flatMap((s) => s.parts.flatMap((p) => p.topics));
+const asked = (id) => questions[id]?.length ?? 0;
+
+test("all 20 sections are there, in order, and each topic is listed once", () => {
+  assert.deepEqual(sections.map((s) => s.n), Array.from({ length: 20 }, (_, i) => i + 1));
+  assert.equal(new Set(all).size, all.length);
+  assert.equal(topics.size, all.length);
+  for (const t of topics.values()) { assert.match(t.need, /^[A-Z].*\.$/, t.id); assert.match(t.id, /^[a-z][a-z0-9-]*$/); }
+  for (const s of sections) for (const p of s.parts) assert.ok(p.name.startsWith(`${s.n}.`), p.name);
+});
+
+test("papers: 1 to 8 are Paper 1, 9 to 12 Paper 2, 13 to 20 Paper 3, and 19 and 20 are also Paper 4", () => {
+  assert.deepEqual(sections.map((s) => s.papers.join()), [..."11111111"].concat([..."2222"], [..."333333"], "3,4", "3,4"));
+});
+
+test("every line, link and question belongs to a real topic", () => {
+  for (const id of [...now.topics, ...Object.keys(watch), ...Object.keys(practise), ...Object.keys(questions), ...Object.entries(leadsTo).flat(2)]) assert.ok(topics.has(id), id);
+});
+
+test("nothing has to be learned before itself", () => {
+  const visit = (id, path) => { assert.ok(!path.includes(id), [...path, id].join(" > ")); for (const next of leadsTo[id] ?? []) visit(next, [...path, id]); };
+  for (const id of topics.keys()) visit(id, []);
+  assert.deepEqual(comesAfter("a-star"), ["dijkstra"]);
+});
+
+test("a question is only ever a reference, for a paper that covers its section", () => {
+  for (const [id, list] of Object.entries(questions)) {
+    assert.equal(new Set(list).size, list.length, `${id} has one twice`);
+    for (const q of list) {
+      assert.match(q, /^[JN]_2[1-6] \([1-4][1-3](, [1-4][1-3])*\) Q([1-9]|1[0-5])(\([a-j](, [a-j])*\))?$/, `${id}: ${q}`);
+      const paper = Number(q[6]), { papers } = sections[topics.get(id).section - 1];
+      assert.ok(papers.includes(paper) || (paper === 2 && ["linear-search", "bubble-sort"].includes(id)), `${id}: ${q}`);
+    }
+  }
+});
+
+test("questions we can mark online are linked, and others are not", () => {
+  assert.equal(answerOnline("J_22 (42) Q2(c)"), "https://cs.epsomcollege.edu.my/p4/?task=j22-42-q2");
+  assert.equal(answerOnline("J_24 (41, 43) Q3"), "https://cs.epsomcollege.edu.my/p4/?task=j24-41-q3");
+  assert.equal(answerOnline("J_26 (31) Q10"), null);
+});
+
+test("links to our own pages go to a page that is there, and a part it has", () => {
+  for (const [, href] of Object.values(watch).flat()) {
+    if (!href.startsWith("../")) { assert.match(href, /^https:\/\/cs\.epsomcollege\.edu\.my\//); continue; }
+    const [folder, part] = href.slice(3).split("/#");
+    assert.ok(existsSync(new URL(`../${folder}/index.html`, import.meta.url)), href);
+    const code = ["app.js", "index.html", "calls.js", "algorithms.js", "search.js", `${folder}.js`].map((f) => new URL(`../${folder}/${f}`, import.meta.url)).filter(existsSync).map((f) => readFileSync(f, "utf8")).join();
+    assert.match(code, new RegExp(`\\b${part}\\b`), href);
+  }
+});
+
+test("pillars stay on their own plate, don't touch, and the tallest stand at the back", () => {
+  const plan = layout(sections, asked);
+  for (const s of plan) {
+    for (const p of s.pillars) {
+      assert.ok(Math.abs(p.x - s.x) + PILLAR / 2 <= PLATE.w / 2 && Math.abs(p.z - s.z) + PILLAR / 2 <= PLATE.d / 2, p.id);
+      for (const q of s.pillars) {
+        if (q !== p) assert.ok(Math.max(Math.abs(p.x - q.x), Math.abs(p.z - q.z)) > PILLAR, `${p.id} ${q.id}`);
+        if (q.z < p.z) assert.ok(q.h >= p.h, `${p.id} hides behind ${q.id}`);
+      }
+    }
+    for (const o of plan) if (o !== s) assert.ok(Math.abs(s.x - o.x) >= PLATE.w || Math.abs(s.z - o.z) >= PLATE.d);
+  }
+});
+
+test("search finds a topic by name first, then by what it asks for", () => {
+  const ids = (text) => find(text, sections, topics).map((f) => f.id ?? f.n);
+  assert.equal(ids("stack")[0], "stacks");
+  assert.equal(ids("binary se")[0], "binary-search");
+  assert.ok(ids("De Morgan").includes("boolean-algebra"));
+  assert.ok(ids("csma").includes("ethernet"));
+  assert.equal(ids("19")[0], 19);
+  assert.deepEqual(ids("zebra"), []);
+  assert.deepEqual(ids("  "), []);
+});

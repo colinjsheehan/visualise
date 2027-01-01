@@ -84,6 +84,14 @@ export function createStage(host, { background, move, pick, fixedLevel = null })
   let subject = new THREE.Box3(new THREE.Vector3(-5, 0, -1), new THREE.Vector3(5, 5, 1));
   let angle = { turn: 0, elevation: 0.3 };
   const user = { turn: 0, lift: 0 };
+  let flight = null; // from one view to the next, when look() is given some seconds
+  function fly(dt) {
+    flight.time += dt;
+    const t = Math.min(1, flight.time / flight.seconds), ease = t * t * (3 - 2 * t);
+    subject = new THREE.Box3(flight.box.min.clone().lerp(flight.to.min, ease), flight.box.max.clone().lerp(flight.to.max, ease));
+    for (const key of ["turn", "elevation"]) angle[key] = THREE.MathUtils.lerp(flight.angle[key], flight.from[key], ease);
+    if (t === 1) flight = null;
+  }
   function placeCamera() {
     const e = clamp(angle.elevation + user.lift, 0.05, 1.3), a = angle.turn + user.turn;
     const back = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
@@ -117,7 +125,8 @@ export function createStage(host, { background, move, pick, fixedLevel = null })
     const gap = Math.max(0, (ms - previous) / 1000), dt = Math.min(0.1, gap);
     previous = ms;
     seconds += dt;
-    const moving = move(seconds, dt);
+    const moving = move(seconds, dt) || flight !== null;
+    if (flight) fly(dt);
     placeCamera();
     if (QUALITY[level].glow) composer.render(dt); else renderer.render(scene, camera);
     if (gap < 1) slow = gap > 1 / 28 ? slow + 1 : Math.max(0, slow - 1);
@@ -156,5 +165,9 @@ export function createStage(host, { background, move, pick, fixedLevel = null })
   });
   canvas.addEventListener("dblclick", () => { Object.assign(user, { turn: 0, lift: 0 }); wake(); });
 
-  return { scene, wake, look(box, from) { subject = box; angle = from; wake(); } };
+  return { scene, wake, look(box, from, seconds = 0) {
+    if (seconds && !still.matches) flight = { box: subject, angle: { ...angle }, to: box, from, seconds, time: 0 };
+    else { flight = null; subject = box; angle = { ...from }; }
+    wake();
+  } };
 }
