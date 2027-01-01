@@ -3,6 +3,7 @@
 
 import { around, PILLAR, PLATE, height } from "./layout.js";
 import { COLOUR, BEFORE, AFTER } from "./colours.js";
+import { NAVY } from "../shared/pieces.js";
 
 const UNIT = 40, FULL = height(1, 1); // pixels for one unit of the plan, and the tallest pillar
 
@@ -43,10 +44,14 @@ export function createFlat(host, { plan, papers, topics, colour, ready, tapped }
   Object.assign(lines.style, { left: `${left}px`, top: `${back}px`, width: `${right - left}px`, height: `${front - back}px` });
   world.append(lines);
 
+  // From the edge of one tile to the edge of the other, a little inside each, with a dark outline so that it shows on any colour.
   function arrow(from, to, ink, size) {
-    const [a, b] = [from, to].map((p) => ({ x: p.x * UNIT, y: p.z * UNIT })), far = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / far, uy = (b.y - a.y) / far;
-    const t = { x: b.x - ux * 22, y: b.y - uy * 22 }, n = { x: t.x - ux * 12 * size, y: t.y - uy * 12 * size }, w = 6 * size;
-    lines.insertAdjacentHTML("beforeend", `<path d="M${a.x + ux * 22} ${a.y + uy * 22}L${n.x} ${n.y}" stroke="${ink}" stroke-width="${4 * size}"/><path d="M${t.x} ${t.y}L${n.x - uy * w} ${n.y + ux * w}L${n.x + uy * w} ${n.y - ux * w}Z" fill="${ink}"/>`);
+    const dx = (to.x - from.x) * UNIT, dz = (to.z - from.z) * UNIT, far = Math.hypot(dx, dz) || 1, ux = dx / far, uz = dz / far;
+    const inside = (p) => Math.min((PILLAR.w * p.size * UNIT) / 2 / Math.abs(ux || 1e-9), (PILLAR.d * p.size * UNIT) / 2 / Math.abs(uz || 1e-9)) - 9;
+    const a = { x: from.x * UNIT + ux * inside(from), y: from.z * UNIT + uz * inside(from) }, t = { x: to.x * UNIT - ux * inside(to), y: to.z * UNIT - uz * inside(to) };
+    const n = { x: t.x - ux * 12 * size, y: t.y - uz * 12 * size }, w = 6 * size, line = 2 * size;
+    const d = `M${[[a.x - uz * line, a.y + ux * line], [n.x - uz * line, n.y + ux * line], [n.x - uz * w, n.y + ux * w], [t.x, t.y], [n.x + uz * w, n.y - ux * w], [n.x + uz * line, n.y - ux * line], [a.x + uz * line, a.y - ux * line]].join("L")}Z`;
+    lines.insertAdjacentHTML("beforeend", `<path d="${d}" fill="${ink}" stroke="${NAVY}" stroke-width="${4 + size}" stroke-linejoin="round" paint-order="stroke"/>`);
   }
 
   let view = null;
@@ -72,7 +77,7 @@ export function createFlat(host, { plan, papers, topics, colour, ready, tapped }
     const shown = section ? plan.filter((s) => s.n === section || [...near].some((id) => tiles.get(id).section === s.n)) : plan;
     view = around(shown, { w: PLATE.w + (section ? 0.6 : 5), d: PLATE.d + 0.6 });
     lines.replaceChildren();
-    const size = Math.max(1, shown.length / 2);
+    const size = Math.max(1, (view[1] - view[0]) / 15); // thick enough from far away
     for (const id of before) arrow(tiles.get(id), tiles.get(topic), BEFORE, size);
     for (const id of after) arrow(tiles.get(topic), tiles.get(id), AFTER, size);
     fit();

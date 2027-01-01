@@ -1,8 +1,10 @@
 // Where everything goes on the map. No graphics here: 1 unit is about the width of a pillar.
 
-export const PILLAR = { w: 1.46, d: 1.85 }, PLATE = { w: 7.1, d: 8.1 };
-const GAP = { x: 1.66, z: 2.04 };
-const PITCH = { x: 7.9, z: 10.1 }, BETWEEN = 2; // BETWEEN parts one paper from the next
+export const PILLAR = { w: 1.46, d: 1.85 }, PLATE = { w: 7.1, d: 8.8 };
+const ROOM = { w: PLATE.w - 0.2, d: PLATE.d - 2 }; // for the pillars: the name has the front of the plate
+// The least and most space between pillars. There is more from front to back, where one can hide another.
+const GAP = { x: [0.3, 0.55], z: [0.6, 1.1] };
+const PITCH = { x: 7.9, z: 10.8 }, BETWEEN = 2; // BETWEEN parts one paper from the next
 
 // The more often a topic has been asked, the taller its pillar. A square root keeps the tallest in reach.
 export const height = (asked, most) => 0.22 + 1.3 * Math.sqrt(asked / most);
@@ -29,12 +31,13 @@ export function layout(sections, asked) {
     const tall = [...topics].sort((a, b) => asked(b) - asked(a)); // tallest at the back, so none is hidden
     // Sections with fewer topics have bigger pillars, so that they fill their plate.
     const across = topics.length <= 2 ? topics.length : topics.length <= 6 ? 3 : 4, deep = Math.ceil(topics.length / across);
-    const size = Math.min(1.3, (PLATE.w - 0.3) / (across * GAP.x), (PLATE.d - 1.95) / (deep * GAP.z));
+    const size = Math.min(1.3, (ROOM.w / across - GAP.x[0]) / PILLAR.w, (ROOM.d / deep - GAP.z[0]) / PILLAR.d);
+    const step = { x: Math.min(ROOM.w / across, PILLAR.w * size + GAP.x[1]), z: Math.min(ROOM.d / deep, PILLAR.d * size + GAP.z[1]) };
     return {
       n, name, ...at,
       pillars: tall.map((id, i) => {
         const row = Math.floor(i / across), inRow = Math.min(across, tall.length - row * across);
-        return { id, size, h: height(asked(id), top), x: at.x + ((i % across) - (inRow - 1) / 2) * GAP.x * size, z: at.z - 0.86 + (row - (deep - 1) / 2) * GAP.z * size };
+        return { id, size, h: height(asked(id), top), x: at.x + ((i % across) - (inRow - 1) / 2) * step.x, z: at.z - 0.9 + (row - (deep - 1) / 2) * step.z };
       }),
     };
   });

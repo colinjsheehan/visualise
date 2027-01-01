@@ -11,7 +11,7 @@ import { models } from "./models.js";
 import { build } from "./build.js";
 
 const TITLE = '"Perpetua", "Perpetua MT", "Spectral", Georgia, serif';
-const FROM = { map: { turn: 0, elevation: 0.8 }, section: { turn: 0, elevation: 1 } };
+const FROM = { map: { turn: 0, elevation: 1.05 }, section: { turn: 0, elevation: 1.12 } };
 const SEAT = -0.34, NAME = 0.58; // on top of a pillar: the model at the back, the name along the front
 // A model's colours on each colour of pillar, so that they always stand out.
 // White is a little grey, because full white would glow.
